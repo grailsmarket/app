@@ -22,7 +22,6 @@ import {
   removeBulkSelectPreviousListing,
 } from '@/state/reducers/modals/bulkSelectModal'
 import { Check } from 'ethereum-identity-kit'
-import { useRouter } from 'next/navigation'
 import { useUserContext } from '@/context/user'
 import { GRACE_PERIOD, REGISTERABLE_STATUSES, REGISTERED } from '@/constants/domains/registrationStatuses'
 import { openRegistrationModal, selectRegistration } from '@/state/reducers/registration'
@@ -52,7 +51,6 @@ const Actions: React.FC<ActionsProps> = ({
   registrationStatus,
 }) => {
   const dispatch = useAppDispatch()
-  const router = useRouter()
   // const { filterType, categoryTab } = useFilterContext()
   const { userAddress, authStatus } = useUserContext()
   const { domains: selectedDomains } = useAppSelector(selectBulkSelect)
@@ -68,17 +66,20 @@ const Actions: React.FC<ActionsProps> = ({
   )
   const isUnregistered = REGISTERABLE_STATUSES.includes(registrationStatus)
 
-  const openBuyNowModal = (e: React.MouseEvent<Element, MouseEvent>) => {
+  const preventDefaultPropagation = (e: React.MouseEvent<Element, MouseEvent>) => {
     e.preventDefault()
     e.stopPropagation()
+  }
+
+  const openBuyNowModal = (e: React.MouseEvent<Element, MouseEvent>) => {
+    preventDefaultPropagation(e)
     dispatch(setBuyNowModalDomain(domain))
     dispatch(setBuyNowModalListing(domainListing))
     dispatch(setBuyNowModalOpen(true))
   }
 
   const openListModal = (e: React.MouseEvent<Element, MouseEvent>, editListing: boolean) => {
-    e.preventDefault()
-    e.stopPropagation()
+    preventDefaultPropagation(e)
     dispatch(setMakeListingModalDomains([domain]))
     dispatch(setMakeListingModalOpen(true))
 
@@ -90,15 +91,13 @@ const Actions: React.FC<ActionsProps> = ({
   }
 
   const openRegistrationModalHandler = (e: React.MouseEvent<Element, MouseEvent>) => {
-    e.preventDefault()
-    e.stopPropagation()
+    preventDefaultPropagation(e)
     if (registrationState.flowState !== 'review') return
     dispatch(openRegistrationModal({ name: domain.name, domain: domain }))
   }
 
   const openCancelListingModal: MouseEventHandler<HTMLButtonElement> = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
+    preventDefaultPropagation(e)
     dispatch(
       setCancelListingModalListings([
         {
@@ -115,15 +114,13 @@ const Actions: React.FC<ActionsProps> = ({
   }
 
   const openOfferModal = (e: React.MouseEvent<Element, MouseEvent>) => {
-    e.preventDefault()
-    e.stopPropagation()
+    preventDefaultPropagation(e)
     dispatch(setMakeOfferModalDomain(domain))
     dispatch(setMakeOfferModalOpen(true))
   }
 
   const openExtendModal = (e: React.MouseEvent<Element, MouseEvent>) => {
-    e.preventDefault()
-    e.stopPropagation()
+    preventDefaultPropagation(e)
     dispatch(setBulkRenewalModalDomains([domain]))
     dispatch(setBulkRenewalModalOpen(true))
   }
@@ -181,8 +178,7 @@ const Actions: React.FC<ActionsProps> = ({
         {isSelected ? (
           <PrimaryButton
             onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
+              preventDefaultPropagation(e)
               dispatch(removeBulkSelectDomain(domain))
               if (grailsListings.length > 0) {
                 grailsListings.forEach((listing) => dispatch(removeBulkSelectPreviousListing(listing)))
@@ -196,8 +192,7 @@ const Actions: React.FC<ActionsProps> = ({
         ) : (
           <SecondaryButton
             onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
+              preventDefaultPropagation(e)
               dispatch(addBulkSelectDomain(domain))
               if (grailsListings.length > 0) {
                 grailsListings.forEach((listing) => dispatch(addBulkSelectPreviousListing(listing)))
@@ -230,15 +225,7 @@ const Actions: React.FC<ActionsProps> = ({
             </SecondaryButton>
           </div>
           <div className={cn('flex flex-row justify-end @[40rem]/app:hidden', width)}>
-            <SecondaryButton
-              onClick={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-                router.push(`/${domain.name}`)
-              }}
-            >
-              Edit
-            </SecondaryButton>
+            <SecondaryButton onClick={(e) => openListModal(e, true)}>Edit</SecondaryButton>
           </div>
         </>
       )
@@ -271,21 +258,15 @@ const Actions: React.FC<ActionsProps> = ({
 
   return (
     <div className={cn('flex flex-row items-center justify-end opacity-100', width)}>
-      <div className='flex h-[54px] items-center'>
+      <div className='flex h-13.5 items-center'>
         {/* {canAddToCart && !isMyDomain && !watchlistId && (
           <button className={`cursor-pointer rounded-none border-l-2 border-tertiary h-[54px] w-12 rounded-br-sm hover:bg-tertiary p-0 pr-0.5`}>
             <CartIcon domain={domain} />
           </button>
         )} */}
-        <div className='flex h-[54px] min-w-12 items-center justify-center gap-0 @[48rem]/app:min-w-14 @[48rem]/app:gap-0.5 @[48rem]/app:pr-1'>
+        <div className='flex h-13.5 min-w-12 items-center justify-center gap-0 @[48rem]/app:min-w-14 @[48rem]/app:gap-0.5 @[48rem]/app:pr-1'>
           {showWatchlist && (
-            <div
-              onClick={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-              }}
-              className='flex h-full flex-row items-center justify-center gap-1'
-            >
+            <div onClick={preventDefaultPropagation} className='flex h-full flex-row items-center justify-center gap-1'>
               <Watchlist
                 domain={domain}
                 showSettings={watchlistId ? true : false}

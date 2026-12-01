@@ -70,7 +70,7 @@ const Premium: React.FC<PremiumProps> = ({ dropdownOption, setDropdownOption, pr
       >
         <h3 className='text-3xl font-semibold'>Premium</h3>
       </Link>
-      <div className='pl-lg md:pt-xl text-neutral hidden h-fit w-56 flex-col justify-between gap-4 text-2xl font-semibold md:flex md:h-[370px] md:pl-0'>
+      <div className='pl-lg md:pt-xl text-neutral hidden h-fit w-56 flex-col justify-between gap-4 text-2xl font-semibold md:flex md:h-92.5 md:pl-0'>
         <div className='flex h-full w-fit flex-col gap-4'>
           <div className='fadeIn w-fit md:hidden' style={{ animationDelay: `${defaultAnimationdelay}s` }}>
             <Link
@@ -208,7 +208,7 @@ const Premium: React.FC<PremiumProps> = ({ dropdownOption, setDropdownOption, pr
       </div>
       <div
         ref={cardContainerRef}
-        className='hidden max-h-[370px] max-w-[1480px] flex-row gap-2 overflow-hidden md:flex xl:gap-4'
+        className='hidden max-h-92.5 max-w-370 flex-row gap-2 overflow-hidden md:flex xl:gap-4'
         style={{
           width: isClient ? `${width && width < 768 ? '100%' : cardCount * (180 + 16)}px` : undefined,
           maxWidth: '1560px',
@@ -218,7 +218,7 @@ const Premium: React.FC<PremiumProps> = ({ dropdownOption, setDropdownOption, pr
           ? Array.from({ length: cardCount }).map((_, index) => (
               <div
                 key={index}
-                className='fadeIn h-[370px] w-[190px]'
+                className='fadeIn h-92.5 w-47.5'
                 style={{
                   animationDelay: `${defaultAnimationdelay + Math.min(index, cardCount) * ANIMATION_DELAY_INCREMENT}s`,
                 }}
@@ -229,7 +229,7 @@ const Premium: React.FC<PremiumProps> = ({ dropdownOption, setDropdownOption, pr
           : premium?.domains.slice(0, cardCount).map((domain, index) => (
               <div
                 key={domain.name}
-                className='bg-secondary fadeIn h-[370px] w-[190px]'
+                className='bg-secondary fadeIn h-92.5 w-47.5'
                 onClick={() => {
                   setDropdownOption(null)
                 }}

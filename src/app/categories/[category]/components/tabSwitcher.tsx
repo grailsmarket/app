@@ -47,6 +47,12 @@ const TabSwitcher: React.FC<Props> = ({ category }) => {
   }
 
   useEffect(() => {
+    if (selectedTab.value === 'premium' && selectors.filters.sort === null) {
+      dispatch(actions.setSort('expiry_date_asc'))
+    }
+  }, [selectedTab])
+
+  useEffect(() => {
     setMounted(true)
   }, [])
 
@@ -105,7 +111,7 @@ const TabSwitcher: React.FC<Props> = ({ category }) => {
       <div
         className={cn(
           'bg-background border-tertiary text-md touch-scroll-x sticky z-20 flex min-h-12 scrollbar-none items-center justify-between gap-2 overflow-x-auto border-b-2 transition-[top] duration-300 @[26.25rem]/app:gap-4 @[26.25rem]/app:text-lg @[40rem]/app:text-xl @[48rem]/app:min-h-14 @[64rem]/app:gap-8',
-          isNavbarVisible ? 'top-14 md:top-[72px]' : 'top-0'
+          isNavbarVisible ? 'top-14 md:top-18' : 'top-0'
         )}
       >
         <div className='justify-between@[48rem]/app:gap-4 flex items-center'>
@@ -158,7 +164,7 @@ const TabSwitcher: React.FC<Props> = ({ category }) => {
                     <Label
                       label={getTotalItems(tab)}
                       className={cn(
-                        '@[40rem]/app:text-md h-[14px] min-w-[14px] px-0.5! text-xs @[26.25rem]/app:h-[16px] @[26.25rem]/app:min-w-[16px] @[26.25rem]/app:text-sm @[40rem]/app:h-[18px] @[40rem]/app:min-w-[18px]',
+                        '@[40rem]/app:text-md h-3.5 min-w-3.5 px-0.5! text-xs @[26.25rem]/app:h-4 @[26.25rem]/app:min-w-4 @[26.25rem]/app:text-sm @[40rem]/app:h-4.5 @[40rem]/app:min-w-4.5',
                         selectedTab.value === tab.value ? 'bg-primary' : 'bg-neutral'
                       )}
                     />
@@ -186,7 +192,7 @@ const TabSwitcher: React.FC<Props> = ({ category }) => {
     <div
       className={cn(
         'bg-background border-tertiary text-md sticky z-20 flex min-h-12 max-w-full scrollbar-none items-center justify-between gap-2 border-b-2 transition-[top] duration-300 @[26.25rem]/app:gap-4 @[26.25rem]/app:text-lg @[40rem]/app:text-xl @[48rem]/app:min-h-14 @[48rem]/app:scrollbar-none @[48rem]/app:overflow-x-auto @[64rem]/app:gap-8',
-        isNavbarVisible ? 'top-14 md:top-[72px]' : 'top-0'
+        isNavbarVisible ? 'top-14 md:top-18' : 'top-0'
       )}
     >
       <div className='flex w-full items-center justify-between @[48rem]/app:w-auto @[48rem]/app:gap-4'>
@@ -239,7 +245,7 @@ const TabSwitcher: React.FC<Props> = ({ category }) => {
                   <Label
                     label={getTotalItems(tab)}
                     className={cn(
-                      '@[40rem]/app:text-md h-[14px] min-w-[14px] px-0.5! text-xs @[26.25rem]/app:h-[16px] @[26.25rem]/app:min-w-[16px] @[26.25rem]/app:text-sm @[40rem]/app:h-[18px] @[40rem]/app:min-w-[18px]',
+                      '@[40rem]/app:text-md h-3.5 min-w-3.5 px-0.5! text-xs @[26.25rem]/app:h-4 @[26.25rem]/app:min-w-4 @[26.25rem]/app:text-sm @[40rem]/app:h-4.5 @[40rem]/app:min-w-4.5',
                       selectedTab.value === tab.value ? 'bg-primary' : 'bg-neutral'
                     )}
                   />

@@ -43,7 +43,7 @@ export type ENSAccount = { id: Address }
 export type SearchENSProfile = {
   name: string
   resolvedAddress: ENSAccount | null
-  owner: ENSAccount | null
+  registrant: ENSAccount | null
 }
 
 export type SearchENSProfilesResults = {

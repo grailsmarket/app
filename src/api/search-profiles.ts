@@ -13,7 +13,7 @@ const searchQuery = /*GraphQL*/ `
     ) {
       name
       resolvedAddress { id }
-      owner { id }
+      registrant { id }
     }
   }
 `
@@ -51,7 +51,7 @@ export const searchProfiles = async ({
             {
               name: account?.ens?.name || accountAddress,
               resolvedAddress: { id: accountAddress },
-              owner: null,
+              registrant: null,
             },
           ]
         }
@@ -71,7 +71,7 @@ export const searchProfiles = async ({
 
         const json = (await response.json()) as { data: SearchENSProfilesResults }
         const filteredResults = json.data.domains
-          .filter((domain) => !!domain.resolvedAddress || !!domain.owner)
+          .filter((domain) => !!domain.resolvedAddress || !!domain.registrant)
           .sort((a, b) => a.name.length - b.name.length)
 
         // Intentionally hardcoded as we want more results for users since it's the only place you can search them

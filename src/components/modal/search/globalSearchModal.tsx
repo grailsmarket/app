@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import { useDebounce } from '@/hooks/useDebounce'
 import { Cross, MagnifyingGlass } from 'ethereum-identity-kit'
@@ -12,6 +12,7 @@ import NameImage from '@/components/ui/nameImage'
 import NameVersionBadge from '@/components/ui/nameVersionBadge'
 import NoResults from '@/components/ui/noResults'
 import { useCategories } from '@/components/filters/hooks/useCategories'
+import UserRow from './components/userRow'
 import NameLoadingRow from './components/loading-rows/nameLoadingRow'
 import CategoryLoadingRow from './components/loading-rows/categoryLoadingRow'
 import UserLoadingRow from './components/loading-rows/userLoadingRow'
@@ -27,7 +28,6 @@ import { getAddress, isAddress } from 'viem'
 import { parseNameIdentifierSearch } from '@/utils/searchIdentifiers'
 import { setBulkSearchTerms } from '@/state/reducers/bulkSearch/bulkSearch'
 import { CategoryType, MarketplaceDomainType } from '@/types/domains'
-import UserRow from './components/loading-rows/userRow'
 
 interface DomainSearchResultProps {
   domain: MarketplaceDomainType
@@ -351,14 +351,16 @@ const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, onClose, 
                   </div>
                   <div className='flex flex-col'>
                     {isFetchedProfilesLoading
-                      ? Array.from({ length: 3 }).map((_, index) => <UserLoadingRow key={index} />)
-                      : fetchedProfiles?.map((profile) => {
+                      ? Array.from({ length: 3 }).map((_, i) => <UserLoadingRow key={i} />)
+                      : fetchedProfiles?.map((profile, i) => {
+                          const componentKey = `${profile.resolvedAddress?.id}-${i}`
+
                           // Prevent duplicate rows for user and owner + confusion on why owner but no user by having a combined label
-                          const userIsOwner = profile.resolvedAddress?.id === profile.owner?.id
+                          const userIsOwner = profile.resolvedAddress?.id === profile.registrant?.id
                           if (userIsOwner && profile.resolvedAddress)
                             return (
                               <UserRow
-                                key={profile.resolvedAddress.id}
+                                key={componentKey}
                                 name={profile.name}
                                 address={profile.resolvedAddress.id}
                                 role='owner & user'
@@ -367,11 +369,11 @@ const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, onClose, 
                             )
 
                           return (
-                            <>
-                              {profile.owner && (
+                            <Fragment key={componentKey}>
+                              {profile.registrant && (
                                 <UserRow
                                   name={profile.name}
-                                  address={profile.owner.id}
+                                  address={profile.registrant.id}
                                   role='owner'
                                   onClick={handleClose}
                                 />
@@ -384,7 +386,7 @@ const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, onClose, 
                                   onClick={handleClose}
                                 />
                               )}
-                            </>
+                            </Fragment>
                           )
                         })}
                   </div>

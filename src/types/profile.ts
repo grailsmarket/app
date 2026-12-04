@@ -38,9 +38,12 @@ export type ActivityType = {
   metadata: Record<string, unknown>
 }
 
+export type ENSAccount = { id: Address }
+
 export type SearchENSProfile = {
   name: string
-  resolvedAddress: { id: Address | string } | null
+  resolvedAddress: ENSAccount | null
+  registrant: ENSAccount | null
 }
 
 export type SearchENSProfilesResults = {

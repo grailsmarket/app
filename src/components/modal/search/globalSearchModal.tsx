@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useDebounce } from '@/hooks/useDebounce'
-import { Avatar, Cross, MagnifyingGlass } from 'ethereum-identity-kit'
+import { Cross, MagnifyingGlass } from 'ethereum-identity-kit'
 import { emptyFilterState, setSearch as setMarketplaceSearch } from '@/state/reducers/filters/marketplaceFilters'
 import { useAppDispatch } from '@/state/hooks'
 import Link from 'next/link'
@@ -27,6 +27,7 @@ import { getAddress, isAddress } from 'viem'
 import { parseNameIdentifierSearch } from '@/utils/searchIdentifiers'
 import { setBulkSearchTerms } from '@/state/reducers/bulkSearch/bulkSearch'
 import { CategoryType, MarketplaceDomainType } from '@/types/domains'
+import UserRow from './components/loading-rows/userRow'
 
 interface DomainSearchResultProps {
   domain: MarketplaceDomainType
@@ -49,7 +50,7 @@ const DomainSearchResult: React.FC<DomainSearchResultProps> = ({ domain, categor
           tokenId={domain.token_id}
           expiryDate={domain.expiry_date}
           registrationStatus={domain.registration_status}
-          className='h-9 w-9 shrink-0 rounded-sm sm:h-[34px] sm:w-[34px]'
+          className='h-9 w-9 shrink-0 rounded-sm sm:h-8.5 sm:w-8.5'
         />
         <div className='flex min-w-0 flex-col gap-px' style={{ maxWidth: 'calc(100% - 60px)' }}>
           <div className='flex min-w-0 items-center gap-1.5'>
@@ -351,33 +352,41 @@ const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, onClose, 
                   <div className='flex flex-col'>
                     {isFetchedProfilesLoading
                       ? Array.from({ length: 3 }).map((_, index) => <UserLoadingRow key={index} />)
-                      : fetchedProfiles?.map((profile) => (
-                          <Link
-                            prefetch={true}
-                            key={profile.resolvedAddress?.id || profile.name}
-                            href={`/profile/${profile.resolvedAddress?.id || profile.name}`}
-                            onClick={handleClose}
-                            className='hover:bg-primary/10 flex w-full items-center gap-3 rounded-md p-3 text-left transition-colors'
-                          >
-                            <Avatar
-                              name={profile.name}
-                              style={{ width: '36px', height: '36px', borderRadius: '50%' }}
-                            />
-                            <div
-                              className='text-foreground flex flex-col gap-px truncate font-semibold'
-                              style={{ maxWidth: 'calc(100% - 48px)' }}
-                            >
-                              <p className='max-w-full truncate text-lg'>
-                                {isAddress(profile.name) ? profile.name : beautifyName(profile.name)}
-                              </p>
-                              {profile.resolvedAddress?.id && (
-                                <p className='text-md text-foreground/60 max-w-full truncate pt-0.5'>
-                                  {profile.resolvedAddress?.id}
-                                </p>
+                      : fetchedProfiles?.map((profile) => {
+                          // Prevent duplicate rows for user and owner + confusion on why owner but no user by having a combined label
+                          const userIsOwner = profile.resolvedAddress?.id === profile.owner?.id
+                          if (userIsOwner && profile.resolvedAddress)
+                            return (
+                              <UserRow
+                                key={profile.resolvedAddress.id}
+                                name={profile.name}
+                                address={profile.resolvedAddress.id}
+                                role='owner & user'
+                                onClick={handleClose}
+                              />
+                            )
+
+                          return (
+                            <>
+                              {profile.owner && (
+                                <UserRow
+                                  name={profile.name}
+                                  address={profile.owner.id}
+                                  role='owner'
+                                  onClick={handleClose}
+                                />
                               )}
-                            </div>
-                          </Link>
-                        ))}
+                              {profile.resolvedAddress && (
+                                <UserRow
+                                  name={profile.name}
+                                  address={profile.resolvedAddress.id}
+                                  role='user'
+                                  onClick={handleClose}
+                                />
+                              )}
+                            </>
+                          )
+                        })}
                   </div>
                 </div>
               )}

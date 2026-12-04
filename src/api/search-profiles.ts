@@ -1,4 +1,4 @@
-import { SearchENSProfilesResults } from '@/types/profile'
+import { SearchENSProfile, SearchENSProfilesResults } from '@/types/profile'
 import { normalizeName } from '@/lib/ens'
 import { API_URL } from '@/constants/api'
 import { fetchAccount } from 'ethereum-identity-kit'
@@ -13,6 +13,7 @@ const searchQuery = /*GraphQL*/ `
     ) {
       name
       resolvedAddress { id }
+      owner { id }
     }
   }
 `
@@ -25,7 +26,7 @@ export const searchProfiles = async ({
 }: {
   search: string
   includeAddresses?: boolean
-}) => {
+}): Promise<SearchENSProfile[]> => {
   try {
     const isBulkSearching = search.replaceAll(' ', ',').split(',').length > 1
     const searchTerms = isBulkSearching
@@ -50,6 +51,7 @@ export const searchProfiles = async ({
             {
               name: account?.ens?.name || accountAddress,
               resolvedAddress: { id: accountAddress },
+              owner: null,
             },
           ]
         }
@@ -68,11 +70,12 @@ export const searchProfiles = async ({
         if (!response.ok) return []
 
         const json = (await response.json()) as { data: SearchENSProfilesResults }
-
-        return json.data.domains
-          .filter((domain) => !!domain.resolvedAddress)
+        const filteredResults = json.data.domains
+          .filter((domain) => !!domain.resolvedAddress || !!domain.owner)
           .sort((a, b) => a.name.length - b.name.length)
-          .slice(0, maxResultsPerTerm)
+
+        // Intentionally hardcoded as we want more results for users since it's the only place you can search them
+        return filteredResults.slice(0, maxResultsPerTerm + 3)
       })
     )
 

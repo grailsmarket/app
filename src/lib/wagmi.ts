@@ -9,10 +9,13 @@ import {
 } from '@rainbow-me/rainbowkit/wallets'
 import { mainnet, optimism, base, sepolia } from 'wagmi/chains'
 import { type Chain, connectorsForWallets } from '@rainbow-me/rainbowkit'
-import { http, fallback, createStorage, cookieStorage, createConfig } from 'wagmi'
+import { createStorage, cookieStorage, createConfig } from 'wagmi'
 import { APP_DESCRIPTION, APP_ICON, APP_NAME, APP_URL } from '@/constants'
 import { activeChain } from '@/constants/web3/chain'
 import { safe } from 'wagmi/connectors'
+import { transports } from './transports'
+
+export { transports }
 
 coinbaseWallet.preference = 'all'
 // Define the connectors for the app
@@ -143,48 +146,6 @@ export const chains = (activeChain.id === sepolia.id ? [sepoliaChain, ...support
   ChainWithDetails,
   ...ChainWithDetails[],
 ]
-
-export const transports = {
-  [sepolia.id]: fallback([
-    http(`https://eth-sepolia.g.alchemy.com/v2/${process.env.NEXT_PUBLIC_SEPOLIA_ALCHEMY_ID}`, {
-      batch: true,
-    }),
-    http('https://sepolia.gateway.tenderly.co', {
-      batch: true,
-    }),
-  ]),
-  [mainnet.id]: fallback([
-    http(`https://eth-mainnet.g.alchemy.com/v2/${process.env.NEXT_PUBLIC_MAINNET_ALCHEMY_ID}`, {
-      batch: true,
-    }),
-    http(`https://smart-cosmological-telescope.quiknode.pro/${process.env.NEXT_PUBLIC_QUICKNODE_ID}`, {
-      batch: true,
-    }),
-    http('https://eth.llamarpc.com', {
-      batch: true,
-    }),
-  ]),
-  [optimism.id]: fallback([
-    http(`https://opt-mainnet.g.alchemy.com/v2/${process.env.NEXT_PUBLIC_OPTIMISM_ALCHEMY_ID}`, {
-      batch: true,
-    }),
-    http(`https://smart-cosmological-telescope.optimism.quiknode.pro/${process.env.NEXT_PUBLIC_QUICKNODE_ID}`, {
-      batch: true,
-    }),
-    http(`https://mainnet.optimism.io`, {
-      batch: true,
-    }),
-  ]),
-  [base.id]: fallback([
-    http(`https://base-mainnet.g.alchemy.com/v2/${process.env.NEXT_PUBLIC_BASE_ALCHEMY_ID}`, {
-      batch: true,
-    }),
-    http(`https://smart-cosmological-telescope.base-mainnet.quiknode.pro/${process.env.NEXT_PUBLIC_QUICKNODE_ID}`, {
-      batch: true,
-    }),
-    http('https://mainnet.base.org/', { batch: true }),
-  ]),
-}
 
 const config = createConfig({
   ssr: true,

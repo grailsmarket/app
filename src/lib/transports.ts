@@ -5,7 +5,7 @@ import { mainnet, optimism, base, sepolia } from 'viem/chains'
 // like API routes can share the same RPC order without loading the wallet stack.
 
 // Optional custom mainnet RPC; when set it's tried first, ahead of Alchemy
-const mainnetRpcUrl = process.env.NEXT_PUBLIC_MAINNET_RPC_URL
+// const mainnetRpcUrl = process.env.NEXT_PUBLIC_MAINNET_RPC_URL
 
 export const transports = {
   [sepolia.id]: fallback([
@@ -17,7 +17,7 @@ export const transports = {
     }),
   ]),
   [mainnet.id]: fallback([
-    ...(mainnetRpcUrl ? [http(mainnetRpcUrl, { batch: true })] : []),
+    // ...(mainnetRpcUrl ? [http(mainnetRpcUrl, { batch: true })] : []),
     http(`https://eth-mainnet.g.alchemy.com/v2/${process.env.NEXT_PUBLIC_MAINNET_ALCHEMY_ID}`, {
       batch: true,
     }),

@@ -1,9 +1,6 @@
 import { http, fallback } from 'viem'
 import { mainnet, optimism, base, sepolia } from 'viem/chains'
 
-// Kept separate from ./wagmi (which pulls in RainbowKit + wallet connectors) so server code
-// like API routes can share the same RPC order without loading the wallet stack.
-
 // Optional custom mainnet RPC; when set it's tried first, ahead of Alchemy
 // const mainnetRpcUrl = process.env.NEXT_PUBLIC_MAINNET_RPC_URL
 

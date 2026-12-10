@@ -2,7 +2,7 @@ import { mainnet } from 'viem/chains'
 import { createPublicClient } from 'viem'
 
 import { ChainlinkABI } from '@/constants/web3/abi/ChainlinkAbi'
-import { transports } from '@/lib/wagmi'
+import { transports } from '@/lib/transports'
 
 export const getEtherPrice = async (short?: boolean) => {
   try {

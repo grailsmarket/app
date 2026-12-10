@@ -134,7 +134,7 @@ const Offers: React.FC<OffersProps> = ({
             renderItem={(item, index) => {
               if (!item)
                 return (
-                  <div className='px-md @[48rem]/app:px-lg border-tertiary flex h-[60px] w-full items-center border-b'>
+                  <div className='px-md @[48rem]/app:px-lg border-tertiary flex h-15 w-full items-center border-b'>
                     <LoadingRow displayedColumns={displayedColumns} />
                   </div>
                 )

@@ -117,6 +117,7 @@ const ReviewForm: React.FC<ReviewFormProps> = ({
         </Notice>
       )}
       <fieldset disabled={hasRegistrationParameters} className='flex min-w-0 flex-col gap-2 disabled:opacity-70'>
+        <Segmented options={registrationAssets} value={asset} onChange={setAsset} />
         <DurationField
           quantity={quantity}
           unit={timeUnit}
@@ -152,7 +153,6 @@ const ReviewForm: React.FC<ReviewFormProps> = ({
             onEntryDurationReset={onEntryDurationReset}
           />
         )}
-        <Segmented options={registrationAssets} value={asset} onChange={setAsset} />
         <CustomOwnerSection
           showCustomOwner={showCustomOwner}
           setShowCustomOwner={setShowCustomOwner}

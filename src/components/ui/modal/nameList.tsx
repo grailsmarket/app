@@ -66,7 +66,7 @@ const NameList: React.FC<NameListProps> = ({ items, openKey, onToggle }) => {
                     </span>
                   )}
                   {item.status === 'premium' && (
-                    <span className='shrink-0 rounded-sm bg-purple-900/20 px-1.5 py-0.5 text-sm font-bold text-purple-400'>
+                    <span className='text-premium bg-premium/10 shrink-0 rounded-sm px-1.5 py-0.5 text-sm font-bold'>
                       Premium
                     </span>
                   )}

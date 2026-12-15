@@ -31,6 +31,8 @@ import Link from 'next/link'
 import { accountQueryKey } from '@/utils/queryKeys'
 import { cn } from '@/utils/tailwind'
 import { COMPROMISED_LISTING_TOOLTIP, isBlockedByCompromise } from '@/utils/compromised'
+import { compareListingsByPrice } from '@/utils/listingPrice'
+import useETHPrice from '@/hooks/useETHPrice'
 
 interface ListingsProps {
   domain?: MarketplaceDomainType
@@ -42,17 +44,8 @@ const Listings: React.FC<ListingsProps> = ({ domain, listings, listingsLoading }
   const [viewAll, setViewAll] = useState(false)
   const dispatch = useAppDispatch()
   const { address: userAddress } = useAccount()
-  const sortedListings = useMemo(
-    () =>
-      [...listings].sort((a, b) => {
-        const priceDiff = Number(a.price) - Number(b.price)
-        if (priceDiff !== 0) return priceDiff
-        if (a.source === 'grails' && b.source !== 'grails') return -1
-        if (b.source === 'grails' && a.source !== 'grails') return 1
-        return 0
-      }),
-    [listings]
-  )
+  const { ethPrice } = useETHPrice()
+  const sortedListings = useMemo(() => [...listings].sort(compareListingsByPrice(ethPrice)), [listings, ethPrice])
   const showViewAllButton = sortedListings.length > 2
   const displayedListings = viewAll ? sortedListings : sortedListings.slice(0, 2)
   const isMyDomain = useMemo(

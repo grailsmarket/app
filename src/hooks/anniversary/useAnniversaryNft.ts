@@ -39,6 +39,7 @@ export const useAnniversaryNft = (address: Address | undefined, authenticated: b
     enabled,
     staleTime: 0,
     refetchOnWindowFocus: false,
+    retry: false,
   })
   const isStatusLoading = statusFetching || statusRefetching
 
@@ -99,7 +100,8 @@ export const useAnniversaryNft = (address: Address | undefined, authenticated: b
     )
       return
 
-    dispatch(openAnniversaryNftModal({ address: address!, tokenId: proofData.tokenId, proof: proofData.proof }))
+    // Temporarily disable automatic claim modal opnening
+    // dispatch(openAnniversaryNftModal({ address: address!, tokenId: proofData.tokenId, proof: proofData.proof }))
   }, [address, enabled, status, isStatusLoading, proof, isProofLoading, claimed, otherModalOpen, cartOpen, dispatch])
 
   const isAnniversaryNftMinted = enabled && (status?.status === 'minted' || claimed === true)

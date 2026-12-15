@@ -6,26 +6,32 @@ export type StatusResponse = {
   status: AnniversaryNftStatus
 }
 
-export const getStatus = async (address: Address) => {
-  try {
-    const req = await fetch(`/api/users/anniversary-nft/${address}`, {
-      method: 'GET',
-      cache: 'default',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-    })
-
-    const data = (await req.json()) as StatusResponse
-    return data
-  } catch (e) {
-    console.error(e)
-    return {
-      address,
-      status: null,
-    }
+// disable for now since redis store disappeared and we are hitting errors constantly
+export const getStatus = async (address: Address): Promise<StatusResponse> => {
+  return {
+    address,
+    // @ts-expect-error temporary ignore
+    status: null,
   }
+  // try {
+  //   const req = await fetch(`/api/users/anniversary-nft/${address}`, {
+  //     method: 'GET',
+  //     cache: 'default',
+  //     headers: {
+  //       'Content-Type': 'application/json',
+  //       Accept: 'application/json',
+  //     },
+  //   })
+
+  //   const data = (await req.json()) as StatusResponse
+  //   return data
+  // } catch (e) {
+  //   console.error(e)
+  //   return {
+  //     address,
+  //     status: null,
+  //   }
+  // }
 }
 
 type StatusRequest = StatusResponse

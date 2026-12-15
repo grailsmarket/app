@@ -238,13 +238,10 @@ const ServerListings = ({
   domain?: MarketplaceDomainType | null
   listings: DomainListingType[]
 }) => {
-  const sortedListings = [...listings].sort((a, b) => {
-    const priceDiff = Number(a.price) - Number(b.price)
-    if (priceDiff !== 0) return priceDiff
-    if (a.source === 'grails' && b.source !== 'grails') return -1
-    if (b.source === 'grails' && a.source !== 'grails') return 1
-    return 0
-  })
+  // The API returns listings cheapest first, comparing prices in ETH (USDC converted at the
+  // current ETH price), the order the interactive Listings panel shows. There is no ETH price
+  // here to convert with, so keep the API's order.
+  const sortedListings = listings
 
   return (
     <section className='p-lg @[64rem]/app:px-xl @[40rem]/app:border-tertiary bg-secondary flex w-full flex-col gap-4 @[40rem]/app:rounded-lg @[40rem]/app:border-2'>

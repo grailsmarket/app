@@ -31,6 +31,8 @@ import Link from 'next/link'
 import { accountQueryKey } from '@/utils/queryKeys'
 import { cn } from '@/utils/tailwind'
 import { COMPROMISED_LISTING_TOOLTIP, isBlockedByCompromise } from '@/utils/compromised'
+import { compareListingsByPrice } from '@/utils/listingPrice'
+import useETHPrice from '@/hooks/useETHPrice'
 
 interface ListingsProps {
   domain?: MarketplaceDomainType
@@ -42,16 +44,13 @@ const Listings: React.FC<ListingsProps> = ({ domain, listings, listingsLoading }
   const [viewAll, setViewAll] = useState(false)
   const dispatch = useAppDispatch()
   const { address: userAddress } = useAccount()
+  const { ethPrice, hasLivePrice } = useETHPrice()
+  // The API returns listings cheapest first. Re-sort with the live ETH price, which orders USDC
+  // listings against ETH ones, but keep the API's order until that price arrives (or if it
+  // fails): the hook's fallback price could misorder them.
   const sortedListings = useMemo(
-    () =>
-      [...listings].sort((a, b) => {
-        const priceDiff = Number(a.price) - Number(b.price)
-        if (priceDiff !== 0) return priceDiff
-        if (a.source === 'grails' && b.source !== 'grails') return -1
-        if (b.source === 'grails' && a.source !== 'grails') return 1
-        return 0
-      }),
-    [listings]
+    () => (hasLivePrice ? [...listings].sort(compareListingsByPrice(ethPrice)) : listings),
+    [listings, ethPrice, hasLivePrice]
   )
   const showViewAllButton = sortedListings.length > 2
   const displayedListings = viewAll ? sortedListings : sortedListings.slice(0, 2)

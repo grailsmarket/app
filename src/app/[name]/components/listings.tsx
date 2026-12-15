@@ -44,8 +44,14 @@ const Listings: React.FC<ListingsProps> = ({ domain, listings, listingsLoading }
   const [viewAll, setViewAll] = useState(false)
   const dispatch = useAppDispatch()
   const { address: userAddress } = useAccount()
-  const { ethPrice } = useETHPrice()
-  const sortedListings = useMemo(() => [...listings].sort(compareListingsByPrice(ethPrice)), [listings, ethPrice])
+  const { ethPrice, hasLivePrice } = useETHPrice()
+  // The API returns listings cheapest first. Re-sort with the live ETH price, which orders USDC
+  // listings against ETH ones, but keep the API's order until that price arrives (or if it
+  // fails): the hook's fallback price could misorder them.
+  const sortedListings = useMemo(
+    () => (hasLivePrice ? [...listings].sort(compareListingsByPrice(ethPrice)) : listings),
+    [listings, ethPrice, hasLivePrice]
+  )
   const showViewAllButton = sortedListings.length > 2
   const displayedListings = viewAll ? sortedListings : sortedListings.slice(0, 2)
   const isMyDomain = useMemo(

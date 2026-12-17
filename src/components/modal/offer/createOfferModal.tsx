@@ -355,20 +355,22 @@ const CreateOfferModal: React.FC<CreateOfferModalProps> = ({ onClose, domain }) 
         </div>
       </div>
 
-      {selectedMarketplace.includes('grails') && <div className='border-tertiary flex w-full items-center justify-between rounded-md border p-3'>
-        <div className='flex flex-col gap-0.5'>
-          <p className='text-md font-semibold'>Private Grails Offer</p>
-          <p className='text-neutral text-sm font-medium'>
-            Only be visible to you and the owner of the name on Grails
-          </p>
+      {selectedMarketplace.includes('grails') && (
+        <div className='border-tertiary flex w-full items-center justify-between rounded-md border p-3'>
+          <div className='flex flex-col gap-0.5'>
+            <p className='text-md font-semibold'>Private Grails Offer</p>
+            <p className='text-neutral text-sm font-medium'>
+              Only be visible to you and the owner of the name on Grails
+            </p>
+          </div>
+          <input
+            type='checkbox'
+            checked={isPrivate}
+            onChange={(e) => setIsPrivate(e.target.checked)}
+            className='toggle'
+          />
         </div>
-        <input
-          type='checkbox'
-          checked={isPrivate}
-          onChange={(e) => setIsPrivate(e.target.checked)}
-          className='toggle'
-        />
-      </div>}
+      )}
 
       <div className='text-center text-sm text-gray-400'>
         By making an offer, you&apos;re committing to purchase this NFT if the seller accepts. The offer will be signed

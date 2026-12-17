@@ -37,7 +37,7 @@ export const useName = (name: string) => {
   const { data: nameOffers, isLoading: nameOffersIsLoading } = useQuery({
     queryKey: ['name', 'offers', name, offersViewer],
     queryFn: async () => {
-      const offers = await fetchNameOffers(name)
+      const offers = await fetchNameOffers({ name, viewer: offersViewer })
       return offers
     },
     enabled: !!name,

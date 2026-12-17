@@ -59,6 +59,7 @@ export const useSentOffers = (user: Address | undefined, options: UseSentOffersO
         filters,
         ownerAddress: user,
         searchTerm: debouncedSearch,
+        viewer: offersViewer,
       })
 
       return {

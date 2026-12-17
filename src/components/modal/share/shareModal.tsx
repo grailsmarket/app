@@ -12,6 +12,7 @@ import DownloadIcon from 'public/icons/download.svg'
 import ShareIcon from 'public/icons/share-white.svg'
 import { TOKENS } from '@/constants/web3/tokens'
 import { formatPrice } from '@/utils/formatPrice'
+import { parseCookie } from '@/api/authFetch/utils/parseCookie'
 
 type ShareModalStatus = 'loading' | 'ready' | 'error'
 
@@ -84,7 +85,12 @@ const ShareModal: React.FC<ShareModalProps> = ({
       }
 
       setApiEndpoint(endpoint)
-      const response = await fetch(endpoint)
+      const response = await fetch(endpoint, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${parseCookie(document.cookie)?.token}`, // For retrieving private offer details
+        },
+      })
 
       if (!response.ok) {
         throw new Error('Failed to generate image')
@@ -245,7 +251,7 @@ const ShareModal: React.FC<ShareModalProps> = ({
         }}
         className='border-tertiary bg-background p-lg sm:p-xl relative mx-auto flex max-h-[calc(100dvh-80px)] w-full flex-col items-center gap-2 overflow-y-auto border-t transition-all duration-300 sm:gap-2 md:w-fit md:justify-center md:rounded-md md:border-2 starting:translate-y-full md:starting:translate-y-0'
       >
-        <div className='flex w-full flex-col items-center gap-2 sm:w-[440px]'>
+        <div className='flex w-full flex-col items-center gap-2 sm:w-110'>
           <h2 className='font-sedan-sc mb-2 text-3xl'>
             Share{' '}
             {type === 'listing'

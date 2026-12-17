@@ -215,9 +215,7 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({ offer, userAddress, isMyD
     dispatch(setShareModalOpen(true))
   }
 
-  // A private offer is visible only to its buyer and the name owner, so it has no share image (the image
-  // is rendered server-side without the viewer's auth, and sharing would publish the offer)
-  const shareButton = offer.is_private ? null : (
+  const shareButton = (
     <SecondaryButton
       onClick={openShareModal}
       className='flex min-h-9 min-w-9 items-center justify-center p-0! @[48rem]/app:min-h-10! @[48rem]/app:min-w-10!'

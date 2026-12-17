@@ -59,6 +59,7 @@ export const useReceivedOffers = (user: Address | undefined, options: UseReceive
         filters,
         searchTerm: debouncedSearch,
         ownerAddress: user,
+        viewer: offersViewer,
       })
 
       return {

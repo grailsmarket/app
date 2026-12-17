@@ -55,6 +55,9 @@ import { getMakeOfferBusyScreen, getMakeOfferPartial } from './offer-screens'
 import useMaliciousApprovals from '@/hooks/useMaliciousApprovals'
 import RevokeApprovalsNotice from '@/components/compromised/revokeApprovalsNotice'
 import { isBlockedByCompromise } from '@/utils/compromised'
+import Tooltip from '@/components/ui/tooltip'
+
+const currTime = Math.floor(new Date().getTime() / 1000)
 
 interface CreateOfferModalProps {
   onClose: () => void
@@ -86,13 +89,12 @@ const CreateOfferModal: React.FC<CreateOfferModalProps> = ({ onClose, domain }) 
   const isCompromiseBlocked = isBlockedByCompromise(domain?.compromised, address)
   const approvalCheck = useMaliciousApprovals()
 
-  const currentTimestamp = useMemo(() => Math.floor(Date.now() / 1000), [])
-  const [expiryDate, setExpiryDate] = useState<number>(currentTimestamp + DAY_IN_SECONDS * 7)
+  const [expiryDate, setExpiryDate] = useState<number>(currTime + DAY_IN_SECONDS * 7)
   const durationOptions: DropdownOption[] = [
-    { value: currentTimestamp + DAY_IN_SECONDS, label: '1 Day' },
-    { value: currentTimestamp + DAY_IN_SECONDS * 7, label: '1 Week' },
-    { value: currentTimestamp + DAY_IN_SECONDS * 30, label: '1 Month' },
-    { value: currentTimestamp + DAY_IN_SECONDS * 90, label: '3 Months' },
+    { value: currTime + DAY_IN_SECONDS, label: '1 Day' },
+    { value: currTime + DAY_IN_SECONDS * 7, label: '1 Week' },
+    { value: currTime + DAY_IN_SECONDS * 30, label: '1 Month' },
+    { value: currTime + DAY_IN_SECONDS * 90, label: '3 Months' },
     { value: 0, label: 'Custom' },
   ]
   const currencyOptions: DropdownOption[] = [
@@ -250,7 +252,7 @@ const CreateOfferModal: React.FC<CreateOfferModalProps> = ({ onClose, domain }) 
 
   const renderReviewForm = () => (
     <div className='space-y-3'>
-      <div className='flex w-full items-center justify-between gap-2'>
+      <div className='px-md flex w-full items-center justify-between gap-2'>
         <p className='font-sedan-sc text-2xl'>Name</p>
         <p className='max-w-2/3 truncate font-semibold'>{ensName}</p>
       </div>
@@ -270,19 +272,30 @@ const CreateOfferModal: React.FC<CreateOfferModalProps> = ({ onClose, domain }) 
               isActive={selectedMarketplace.includes('grails')}
             />
           </div>
-          <div
-            onClick={() => toggleMarketplace('opensea')}
-            className='hover:bg-primary/10 flex w-full cursor-pointer items-center justify-between rounded-md p-2 transition-colors'
+          <Tooltip
+            label='Private offers unavailable on Opensea'
+            position='top'
+            align='right'
+            showTooltip={isPrivate}
+            labelClassName='mr-2'
           >
-            <div className='flex items-center gap-2'>
-              <Image src={OpenSeaIcon} alt='OpenSea' width={24} height={24} />
-              <p className='text-xl font-bold'>OpenSea</p>
-            </div>
-            <FilterSelector
+            <div
               onClick={() => toggleMarketplace('opensea')}
-              isActive={selectedMarketplace.includes('opensea')}
-            />
-          </div>
+              className={cn(
+                'hover:bg-primary/10 flex w-full cursor-pointer items-center justify-between rounded-md p-2 transition-colors',
+                isPrivate && 'pointer-events-none cursor-not-allowed opacity-50'
+              )}
+            >
+              <div className='flex items-center gap-2'>
+                <Image src={OpenSeaIcon} alt='OpenSea' width={24} height={24} />
+                <p className='text-xl font-bold'>OpenSea</p>
+              </div>
+              <FilterSelector
+                onClick={() => toggleMarketplace('opensea')}
+                isActive={selectedMarketplace.includes('opensea')}
+              />
+            </div>
+          </Tooltip>
         </div>
       </div>
 
@@ -349,18 +362,16 @@ const CreateOfferModal: React.FC<CreateOfferModalProps> = ({ onClose, domain }) 
       </div>
 
       {selectedMarketplace.includes('grails') && (
-        <div className='border-tertiary flex w-full items-center justify-between rounded-md border p-3'>
+        <div className='border-tertiary flex w-full items-center justify-between gap-2 rounded-md border p-3'>
           <div className='flex flex-col gap-0.5'>
             <p className='text-md font-semibold'>Private Grails Offer</p>
-            <p className='text-neutral text-sm font-medium'>
-              Only visible to you and the owner of the name on Grails. Private offers are not posted to OpenSea.
-            </p>
+            <p className='text-neutral text-sm font-medium'>Only visible to you and the owner of the name on Grails.</p>
           </div>
           <input
             type='checkbox'
             checked={isPrivate}
             onChange={(e) => togglePrivate(e.target.checked)}
-            className='toggle'
+            className='toggle min-w-13'
           />
         </div>
       )}

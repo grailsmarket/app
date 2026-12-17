@@ -85,11 +85,10 @@ const ShareModal: React.FC<ShareModalProps> = ({
       }
 
       setApiEndpoint(endpoint)
+      const cookies = type === 'offer' ? document.cookie : ''
+      const token = cookies ? parseCookie(cookies).token : undefined
       const response = await fetch(endpoint, {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${parseCookie(document.cookie)?.token}`, // For retrieving private offer details
-        },
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       })
 
       if (!response.ok) {

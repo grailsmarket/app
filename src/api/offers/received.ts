@@ -3,6 +3,8 @@ import { APIResponseType, PaginationType } from '@/types/api'
 import { DomainOfferType } from '@/types/domains'
 import { NameFilters } from '@/types/filters/name'
 import { buildQueryParamString } from '@/utils/api/buildQueryParamString'
+import { authFetch } from '../authFetch'
+import { Address } from 'viem'
 
 interface FetchReceivedOffersOptions {
   limit: number
@@ -10,13 +12,16 @@ interface FetchReceivedOffersOptions {
   filters: NameFilters
   ownerAddress: string
   searchTerm: string
+  viewer?: Address | null
 }
+
 const fetchReceivedOffers = async ({
   limit,
   pageParam,
   // filters,
   ownerAddress,
   // searchTerm,
+  viewer,
 }: FetchReceivedOffersOptions) => {
   const paramString = buildQueryParamString({
     limit,
@@ -28,12 +33,15 @@ const fetchReceivedOffers = async ({
     // sortBy: filters.sort?.replace('_desc', '').replace('_asc', ''),
   })
 
-  const res = await fetch(`${API_URL}/offers/owner/${ownerAddress}?status=pending&${paramString}`)
+  const fetchFunc = !!viewer ? authFetch : fetch
+  // Auth is used to retrieve private offers
+  const res = await fetchFunc(`${API_URL}/offers/owner/${ownerAddress}?status=pending&${paramString}`)
 
   const data = (await res.json()) as APIResponseType<{
     offers: DomainOfferType[]
     pagination: PaginationType
   }>
+
   return {
     offers: data.data.offers,
     total: data.data.pagination.total,

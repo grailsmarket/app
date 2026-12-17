@@ -15,6 +15,7 @@ import { getListingTokenId } from '@/lib/seaport/ensv2'
 import { USDC_ADDRESS } from '@/constants/web3/tokens'
 import { activeChain } from '@/constants/web3/chain'
 import { ensureChain } from '@/utils/web3/ensureChain'
+import { CreateOfferProps } from '@/types/seaport'
 
 // The hash of a Seaport cancel: transact() resolves with the broadcast transaction, the fallback path with its receipt
 const getCancelTxHash = (transaction: unknown): string | null => {
@@ -364,18 +365,7 @@ export function useSeaportClient() {
 
   // Create an offer
   const createOffer = useCallback(
-    async (params: {
-      tokenId: string
-      ensName: string
-      version?: number
-      ensNameId: number
-      price: number
-      currency: 'WETH' | 'USDC'
-      expiryDate: number
-      currentOwner?: string
-      marketplace: MarketplaceType[]
-      onProgress?: (event: SeaportProgressEvent) => void
-    }) => {
+    async (params: CreateOfferProps) => {
       if (!address) {
         throw new Error('Wallet not connected')
       }
@@ -442,6 +432,7 @@ export function useSeaportClient() {
             buyerAddress: address,
             expiryDate: params.expiryDate,
             ensNameId: params.ensNameId,
+            isPrivate: params.isPrivate,
           })
 
           return {

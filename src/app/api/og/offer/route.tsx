@@ -66,7 +66,13 @@ export const GET = async (req: NextRequest) => {
 
     const getOfferDetails = async () => {
       try {
-        const response = await fetch(`${API_URL}/offers/${offer_id}`)
+        const authorization = req.headers.get('authorization')
+        const response = await fetch(`${API_URL}/offers/${offer_id}`, {
+          headers: authorization ? { Authorization: authorization } : undefined,
+          cache: 'no-store',
+        })
+
+        if (!response.ok) return null
         const data = (await response.json()) as APIResponseType<DomainOfferType>
         const offer = data.data
 
@@ -414,7 +420,9 @@ export const GET = async (req: NextRequest) => {
         emoji: 'twemoji',
         fonts: interFonts,
         headers: {
-          'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
+          'Cache-Control': offerDetails.offer.is_private
+            ? 'private, no-store'
+            : 'public, max-age=31536000, s-maxage=31536000, immutable',
         },
       }
     )

@@ -3,6 +3,7 @@ import fetchReceivedOffers from '@/api/offers/received'
 import { DEFAULT_FETCH_LIMIT } from '@/constants/api'
 import { useDebounce } from '@/hooks/useDebounce'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useUserContext } from '@/context/user'
 import { useFilterRouter } from '@/hooks/filters/useFilterRouter'
 
 type UseReceivedOffersOptions = {
@@ -11,6 +12,9 @@ type UseReceivedOffersOptions = {
 }
 
 export const useReceivedOffers = (user: Address | undefined, options: UseReceivedOffersOptions = {}) => {
+  // Private offers are returned only to their buyer and the name owner: refetch on sign-in/out
+  const { userAddress, authStatus } = useUserContext()
+  const offersViewer = authStatus === 'authenticated' ? userAddress : null
   const { enabled = true, limit = DEFAULT_FETCH_LIMIT } = options
   const {
     selectors: { filters },
@@ -28,6 +32,7 @@ export const useReceivedOffers = (user: Address | undefined, options: UseReceive
       'profile',
       'received_offers',
       user,
+      offersViewer,
       debouncedSearch,
       filters.length,
       filters.priceRange,
@@ -54,6 +59,7 @@ export const useReceivedOffers = (user: Address | undefined, options: UseReceive
         filters,
         searchTerm: debouncedSearch,
         ownerAddress: user,
+        viewer: offersViewer,
       })
 
       return {

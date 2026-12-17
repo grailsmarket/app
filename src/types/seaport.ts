@@ -1,3 +1,4 @@
+import { MarketplaceType, SeaportProgressEvent } from '@/lib/seaport/seaportClient'
 import { Address } from 'viem'
 
 export interface SeaportOrderParameters {
@@ -87,4 +88,18 @@ export interface Listing {
   name_expiry_date?: string
   registration_date?: string
   last_sale_date?: string
+}
+
+export interface CreateOfferProps {
+  tokenId: string
+  ensName: string
+  version?: number
+  ensNameId: number
+  price: number
+  currency: 'WETH' | 'USDC'
+  expiryDate: number
+  currentOwner?: string
+  isPrivate: boolean
+  marketplace: MarketplaceType[]
+  onProgress?: (event: SeaportProgressEvent) => void
 }

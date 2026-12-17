@@ -79,6 +79,8 @@ export type DomainOfferType = {
   order_hash: Hex
   compromised?: CompromisedInfoType | null
   order_data_redacted?: boolean
+  // Visible only to the buyer and the name's owner (the API returns it to them only)
+  is_private?: boolean
 }
 
 export type CompromiseIncidentType = {

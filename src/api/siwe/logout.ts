@@ -1,12 +1,12 @@
 import { authFetch } from '../authFetch'
 
 export const logout = async () => {
-  const nonceRes = await authFetch(`/api/auth/logout`, {
+  const res = await authFetch(`/api/auth/logout`, {
     method: 'POST',
   })
 
-  if (!nonceRes.ok) return false
+  if (!res.ok) return false
 
-  const data = await nonceRes.json()
+  const data = await res.json()
   return data.success
 }

@@ -3,6 +3,7 @@ import { APIResponseType, PaginationType } from '@/types/api'
 import { DomainOfferType } from '@/types/domains'
 import { NameFilters } from '@/types/filters/name'
 import { buildQueryParamString } from '@/utils/api/buildQueryParamString'
+import { authFetch } from '../authFetch'
 
 interface FetchReceivedOffersOptions {
   limit: number
@@ -28,7 +29,8 @@ const fetchReceivedOffers = async ({
     // sortBy: filters.sort?.replace('_desc', '').replace('_asc', ''),
   })
 
-  const res = await fetch(`${API_URL}/offers/owner/${ownerAddress}?status=pending&${paramString}`)
+  // Authenticated so the buyer and the name owner also get private offers
+  const res = await authFetch(`${API_URL}/offers/owner/${ownerAddress}?status=pending&${paramString}`)
 
   const data = (await res.json()) as APIResponseType<{
     offers: DomainOfferType[]

@@ -215,6 +215,17 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({ offer, userAddress, isMyD
     dispatch(setShareModalOpen(true))
   }
 
+  // A private offer is visible only to its buyer and the name owner, so it has no share image (the image
+  // is rendered server-side without the viewer's auth, and sharing would publish the offer)
+  const shareButton = offer.is_private ? null : (
+    <SecondaryButton
+      onClick={openShareModal}
+      className='flex min-h-9 min-w-9 items-center justify-center p-0! @[48rem]/app:min-h-10! @[48rem]/app:min-w-10!'
+    >
+      <Image src={ShareIconWhite} width={24} height={24} alt='Share' />
+    </SecondaryButton>
+  )
+
   if (isMyDomain) {
     return (
       <div className='flex flex-col items-end gap-2 @[40rem]/app:w-auto @[40rem]/app:flex-row @[40rem]/app:items-center'>
@@ -227,12 +238,7 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({ offer, userAddress, isMyD
           ) : (
             <PrimaryButton onClick={openAcceptOfferModal}>Accept</PrimaryButton>
           )}
-          <SecondaryButton
-            onClick={openShareModal}
-            className='flex min-h-9 min-w-9 items-center justify-center p-0! @[48rem]/app:min-h-10! @[48rem]/app:min-w-10!'
-          >
-            <Image src={ShareIconWhite} width={24} height={24} alt='Share' />
-          </SecondaryButton>
+          {shareButton}
         </div>
       </div>
     )
@@ -242,12 +248,7 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({ offer, userAddress, isMyD
     return (
       <div className='flex flex-row items-center justify-end gap-2 @[40rem]/app:w-auto'>
         <SecondaryButton onClick={openCancelOfferModal}>Cancel</SecondaryButton>
-        <SecondaryButton
-          onClick={openShareModal}
-          className='flex min-h-9 min-w-9 items-center justify-center p-0! @[48rem]/app:min-h-10! @[48rem]/app:min-w-10!'
-        >
-          <Image src={ShareIconWhite} width={24} height={24} alt='Share' />
-        </SecondaryButton>
+        {shareButton}
       </div>
     )
   }
@@ -259,12 +260,7 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({ offer, userAddress, isMyD
         className='max-w-full'
         wrapperClassName='justify-start! max-w-36 @[26.25rem]/app:max-w-40!'
       />
-      <SecondaryButton
-        onClick={openShareModal}
-        className='flex min-h-9 min-w-9 items-center justify-center p-0! @[48rem]/app:min-h-10! @[48rem]/app:min-w-10!'
-      >
-        <Image src={ShareIconWhite} width={24} height={24} alt='Share' />
-      </SecondaryButton>
+      {shareButton}
     </div>
   )
 }

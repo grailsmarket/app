@@ -231,6 +231,23 @@ const CreateOfferModal: React.FC<CreateOfferModalProps> = ({ onClose, domain }) 
 
   const busyScreen = isBusy ? getMakeOfferBusyScreen({ run, marketplaces: runOrder, currency, amountLabel }) : null
 
+  // A private offer is Grails only: posting it to OpenSea as well would publish the same offer there.
+  // Selecting OpenSea (or deselecting Grails) turns private off; turning private on deselects OpenSea.
+  const toggleMarketplace = (marketplace: 'opensea' | 'grails') => {
+    if (selectedMarketplace.includes(marketplace)) {
+      setSelectedMarketplace(selectedMarketplace.filter((selected) => selected !== marketplace))
+      if (marketplace === 'grails') setIsPrivate(false)
+    } else {
+      setSelectedMarketplace([...selectedMarketplace, marketplace])
+      if (marketplace === 'opensea') setIsPrivate(false)
+    }
+  }
+
+  const togglePrivate = (checked: boolean) => {
+    setIsPrivate(checked)
+    if (checked) setSelectedMarketplace(['grails'])
+  }
+
   const renderReviewForm = () => (
     <div className='space-y-3'>
       <div className='flex w-full items-center justify-between gap-2'>
@@ -241,13 +258,7 @@ const CreateOfferModal: React.FC<CreateOfferModalProps> = ({ onClose, domain }) 
         <label className='p-md mb-2 block pb-0 text-xl font-medium'>Marketplace</label>
         <div className='flex flex-col gap-0.5'>
           <div
-            onClick={() => {
-              setSelectedMarketplace(
-                selectedMarketplace.includes('grails')
-                  ? selectedMarketplace.filter((marketplace) => marketplace !== 'grails')
-                  : [...selectedMarketplace, 'grails']
-              )
-            }}
+            onClick={() => toggleMarketplace('grails')}
             className='p-md hover:bg-secondary flex w-full cursor-pointer items-center justify-between rounded-md transition-colors'
           >
             <div className='flex items-center gap-2'>
@@ -255,24 +266,12 @@ const CreateOfferModal: React.FC<CreateOfferModalProps> = ({ onClose, domain }) 
               <p className='font-sedan-sc text-2xl'>Grails</p>
             </div>
             <FilterSelector
-              onClick={() =>
-                setSelectedMarketplace(
-                  selectedMarketplace.includes('grails')
-                    ? selectedMarketplace.filter((marketplace) => marketplace !== 'grails')
-                    : [...selectedMarketplace, 'grails']
-                )
-              }
+              onClick={() => toggleMarketplace('grails')}
               isActive={selectedMarketplace.includes('grails')}
             />
           </div>
           <div
-            onClick={() => {
-              setSelectedMarketplace(
-                selectedMarketplace.includes('opensea')
-                  ? selectedMarketplace.filter((marketplace) => marketplace !== 'opensea')
-                  : [...selectedMarketplace, 'opensea']
-              )
-            }}
+            onClick={() => toggleMarketplace('opensea')}
             className='hover:bg-primary/10 flex w-full cursor-pointer items-center justify-between rounded-md p-2 transition-colors'
           >
             <div className='flex items-center gap-2'>
@@ -280,13 +279,7 @@ const CreateOfferModal: React.FC<CreateOfferModalProps> = ({ onClose, domain }) 
               <p className='text-xl font-bold'>OpenSea</p>
             </div>
             <FilterSelector
-              onClick={() =>
-                setSelectedMarketplace(
-                  selectedMarketplace.includes('opensea')
-                    ? selectedMarketplace.filter((marketplace) => marketplace !== 'opensea')
-                    : [...selectedMarketplace, 'opensea']
-                )
-              }
+              onClick={() => toggleMarketplace('opensea')}
               isActive={selectedMarketplace.includes('opensea')}
             />
           </div>
@@ -360,13 +353,13 @@ const CreateOfferModal: React.FC<CreateOfferModalProps> = ({ onClose, domain }) 
           <div className='flex flex-col gap-0.5'>
             <p className='text-md font-semibold'>Private Grails Offer</p>
             <p className='text-neutral text-sm font-medium'>
-              Only be visible to you and the owner of the name on Grails
+              Only visible to you and the owner of the name on Grails. Private offers are not posted to OpenSea.
             </p>
           </div>
           <input
             type='checkbox'
             checked={isPrivate}
-            onChange={(e) => setIsPrivate(e.target.checked)}
+            onChange={(e) => togglePrivate(e.target.checked)}
             className='toggle'
           />
         </div>

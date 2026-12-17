@@ -3,6 +3,7 @@ import { DEFAULT_FETCH_LIMIT } from '@/constants/api'
 import { useFilterRouter } from '@/hooks/filters/useFilterRouter'
 import { useDebounce } from '@/hooks/useDebounce'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useUserContext } from '@/context/user'
 import { Address } from 'viem'
 
 type UseSentOffersOptions = {
@@ -11,6 +12,9 @@ type UseSentOffersOptions = {
 }
 
 export const useSentOffers = (user: Address | undefined, options: UseSentOffersOptions = {}) => {
+  // Private offers are returned only to their buyer and the name owner: refetch on sign-in/out
+  const { userAddress, authStatus } = useUserContext()
+  const offersViewer = authStatus === 'authenticated' ? userAddress : null
   const { enabled = true, limit = DEFAULT_FETCH_LIMIT } = options
   const {
     selectors: { filters },
@@ -28,6 +32,7 @@ export const useSentOffers = (user: Address | undefined, options: UseSentOffersO
       'profile',
       'sent_offers',
       user,
+      offersViewer,
       debouncedSearch,
       filters.length,
       filters.priceRange,

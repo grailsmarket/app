@@ -12,10 +12,16 @@ import {
   setEditRecordsModalStartWithMigration,
 } from '@/state/reducers/modals/editRecordsModal'
 import { useQuery } from '@tanstack/react-query'
+import { useUserContext } from '@/context/user'
 
 const HYDRATED_STALE_TIME = 3 * ONE_MINUTE * 1000
 
 export const useName = (name: string) => {
+  // Private offers are returned only to their buyer and the name owner, so the signed-in
+  // address is part of the offers query key: signing in or out refetches them
+  const { userAddress, authStatus } = useUserContext()
+  const offersViewer = authStatus === 'authenticated' ? userAddress : null
+
   const { data: nameDetails, isLoading: nameDetailsIsLoading } = useQuery({
     queryKey: ['name', 'details', name],
     queryFn: async () => {
@@ -29,7 +35,7 @@ export const useName = (name: string) => {
   })
 
   const { data: nameOffers, isLoading: nameOffersIsLoading } = useQuery({
-    queryKey: ['name', 'offers', name],
+    queryKey: ['name', 'offers', name, offersViewer],
     queryFn: async () => {
       const offers = await fetchNameOffers(name)
       return offers

@@ -66,7 +66,9 @@ export const GET = async (req: NextRequest) => {
 
     const getOfferDetails = async () => {
       try {
+        // Unauthenticated, so a private offer is 404 like a missing one: no image for it
         const response = await fetch(`${API_URL}/offers/${offer_id}`)
+        if (!response.ok) return null
         const data = (await response.json()) as APIResponseType<DomainOfferType>
         const offer = data.data
 

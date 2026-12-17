@@ -14,6 +14,7 @@ interface CreateOfferParams {
   orderData: SeaportStoredOrder
   buyerAddress: string
   expiryDate: number
+  isPrivate: boolean
 }
 
 export const createOffer = async ({
@@ -23,6 +24,7 @@ export const createOffer = async ({
   orderData,
   buyerAddress,
   expiryDate,
+  isPrivate,
 }: CreateOfferParams) => {
   console.log(expiryDate)
   const currencyAddress = TOKEN_ADDRESSES[currency]
@@ -47,6 +49,7 @@ export const createOffer = async ({
       currencyAddress: currencyAddress.toLowerCase(),
       orderData,
       expiresAt: new Date(expiryDate * 1000).toISOString(),
+      isPrivate,
     }),
   })
 

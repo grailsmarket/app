@@ -6,6 +6,7 @@ import React, { createContext, useContext, ReactNode } from 'react'
 import { DomainOfferType, MarketplaceDomainType } from '@/types/domains'
 import { ListingStatus } from '@/components/modal/listing/createListingModal'
 import type { SeaportCancelEvent, SeaportProgressEvent } from '@/lib/seaport/seaportClient'
+import { CreateOfferProps } from '@/types/seaport'
 
 type FulfillOrderFn = ReturnType<typeof useSeaportClient>['fulfillOrder']
 
@@ -32,18 +33,7 @@ type SeaportContextValue = {
     setError?: (error: string | null) => void
     onProgress?: (event: SeaportProgressEvent) => void
   }) => Promise<{ success: boolean; error?: string; result?: any }>
-  createOffer: (params: {
-    tokenId: string
-    ensName: string
-    version?: number
-    ensNameId: number
-    price: number
-    currency: 'WETH' | 'USDC'
-    expiryDate: number
-    currentOwner?: string
-    marketplace: ('opensea' | 'grails')[]
-    onProgress?: (event: SeaportProgressEvent) => void
-  }) => Promise<any>
+  createOffer: (params: CreateOfferProps) => Promise<any>
   fulfillOrder: FulfillOrderFn
   isLoading: boolean
 }

@@ -75,6 +75,7 @@ const CreateOfferModal: React.FC<CreateOfferModalProps> = ({ onClose, domain }) 
   const [selectedMarketplace, setSelectedMarketplace] = useState<('opensea' | 'grails')[]>(['grails'])
   const [currency, setCurrency] = useState<'WETH' | 'USDC'>('WETH')
   const [price, setPrice] = useState<number | ''>('')
+  const [isPrivate, setIsPrivate] = useState(false)
   const [status, setStatus] = useState<OfferStatus>('review')
   const [error, setError] = useState<string | null>(null)
   const [errorDetails, setErrorDetails] = useState<string | null>(null)
@@ -191,6 +192,7 @@ const CreateOfferModal: React.FC<CreateOfferModalProps> = ({ onClose, domain }) 
         expiryDate,
         currentOwner,
         ensNameId: domainId,
+        isPrivate,
         marketplace: selectedMarketplace,
         onProgress: (event: SeaportProgressEvent) => setRun((current) => applySeaportProgress(current, event)),
       })
@@ -351,6 +353,21 @@ const CreateOfferModal: React.FC<CreateOfferModalProps> = ({ onClose, domain }) 
             Max Offer
           </button>
         </div>
+      </div>
+
+      <div className='border-tertiary flex w-full items-center justify-between rounded-md border p-3'>
+        <div className='flex flex-col gap-0.5'>
+          <p className='text-md font-semibold'>Private Offer</p>
+          <p className='text-neutral text-sm font-medium'>
+            Offer will only be visible to you and the owner of the name
+          </p>
+        </div>
+        <input
+          type='checkbox'
+          checked={isPrivate}
+          onChange={(e) => setIsPrivate(e.target.checked)}
+          className='toggle'
+        />
       </div>
 
       <div className='text-center text-sm text-gray-400'>

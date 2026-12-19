@@ -825,10 +825,6 @@ export class SeaportClient {
     const v2Names = params.domains.filter((domain) => isEnsV2Name(domain))
     const v1Names = params.domains.filter((domain) => !isEnsV2Name(domain))
 
-    if (v2Names.length > 0 && params.marketplace === 'opensea') {
-      throw new Error('ENSv2 names can only be listed on Grails for now')
-    }
-
     // v2 names: the registry must allow the sale, and the order uses each name's current token ID
     const v2TokenIds = new Map<MarketplaceDomainType, string>()
     if (v2Names.length > 0) {
@@ -1830,9 +1826,6 @@ export class SeaportClient {
 
     // ENSv2 names: ask for the ETHRegistry ERC1155 at the name's current token ID
     const isV2 = isEnsV2Name(params)
-    if (isV2 && marketplace === 'opensea') {
-      throw new Error('Offers on ENSv2 names can only be made on Grails for now')
-    }
     const isWrapped = isV2 ? false : await checkIfWrapped(ensName)
     const tokenContract = isV2 ? config.ensV2Registry : isWrapped ? config.ensNameWrapper : config.ensRegistrar
     const tokenIdentifier = isV2

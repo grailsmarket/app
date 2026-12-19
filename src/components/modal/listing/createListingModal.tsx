@@ -265,7 +265,6 @@ const CreateListingModal: React.FC<CreateListingModalProps> = ({ onClose, domain
 
     try {
       if (roleRemoval.hasV2Names) {
-        if (selectedMarketplace.includes('opensea')) throw new Error('ENSv2 names can only be listed on Grails for now')
         setStatus('removing_roles')
         await roleRemoval.remove()
         setStatus('checking_approval')

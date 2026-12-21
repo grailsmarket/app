@@ -8,9 +8,10 @@ import CheckIcon from 'public/icons/check.svg'
 interface CopyButtonProps {
   value: string
   size?: number
+  label?: string
 }
 
-const CopyButton: React.FC<CopyButtonProps> = ({ value, size = 16 }) => {
+const CopyButton: React.FC<CopyButtonProps> = ({ value, size = 16, label }) => {
   const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle')
   useEffect(() => {
     if (status === 'idle') return
@@ -21,8 +22,14 @@ const CopyButton: React.FC<CopyButtonProps> = ({ value, size = 16 }) => {
   return (
     <button
       type='button'
-      aria-label={status === 'copied' ? 'Copied to clipboard' : `Copy ${value}`}
-      title={status === 'error' ? 'Could not copy. Please try again.' : status === 'copied' ? 'Copied' : 'Copy address'}
+      aria-label={status === 'copied' ? 'Copied to clipboard' : (label ?? `Copy ${value}`)}
+      title={
+        status === 'error'
+          ? 'Could not copy. Please try again.'
+          : status === 'copied'
+            ? 'Copied'
+            : (label ?? 'Copy address')
+      }
       className='flex h-fit w-fit shrink-0 cursor-pointer items-center justify-center opacity-70 transition-opacity hover:opacity-100'
       onClick={async (event) => {
         event.stopPropagation()

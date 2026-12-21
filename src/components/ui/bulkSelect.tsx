@@ -40,6 +40,7 @@ import { selectWatchlistFilters } from '@/state/reducers/filters/watchlistFilter
 import { selectMarketplace } from '@/state/reducers/marketplace/marketplace'
 import { selectCategoriesPage } from '@/state/reducers/categoriesPage/categoriesPage'
 import { useFilterRouter } from '@/hooks/filters/useFilterRouter'
+import { EmbeddedScrollContext } from '@/hooks/useVirtualScroll'
 
 interface BulkSelectProps {
   isMyProfile?: boolean
@@ -48,6 +49,7 @@ interface BulkSelectProps {
 
 const BulkSelect: React.FC<BulkSelectProps> = ({ isMyProfile = false, pageType = 'profile' }) => {
   const [isRemovingFromWatchlist, setIsRemovingFromWatchlist] = useState(false)
+  const scrollParent = React.useContext(EmbeddedScrollContext)
 
   const dispatch = useAppDispatch()
   const {
@@ -130,6 +132,7 @@ const BulkSelect: React.FC<BulkSelectProps> = ({ isMyProfile = false, pageType =
   // Keyboard shortcuts: SHIFT+A for select all, Escape to close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (scrollParent && (!(e.target instanceof Node) || !scrollParent.current?.contains(e.target))) return
       // Skip if user is typing in an input field
       const activeElement = document.activeElement
       const isInputField =
@@ -158,7 +161,7 @@ const BulkSelect: React.FC<BulkSelectProps> = ({ isMyProfile = false, pageType =
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isSelecting, selectAllContext, handleCancelBulkSelect, pageType])
+  }, [isSelecting, selectAllContext, handleCancelBulkSelect, pageType, scrollParent])
 
   const handleListAction = () => {
     const namesToList = namesList.filter((domain) => getRegistrationStatus(domain) === REGISTERED)
@@ -312,7 +315,7 @@ const BulkSelect: React.FC<BulkSelectProps> = ({ isMyProfile = false, pageType =
       : isCategoriesTab
         ? categoriesBulkSelectTabs.includes(selectedTab?.value || '')
         : categoryBulkSelectTabs.includes(selectedTab?.value || '')
-  useShiftKeyListener(isBulkSelectSupportedTab)
+  useShiftKeyListener(isBulkSelectSupportedTab, scrollParent)
 
   const showOwnedActionButtons = isCategoryTab
     ? selectedTab?.value === 'names'
@@ -355,9 +358,12 @@ const BulkSelect: React.FC<BulkSelectProps> = ({ isMyProfile = false, pageType =
 
   return (
     <div
-      className='bulk-select-container bg-background border-tertiary px-sm fixed right-0 bottom-0 z-10 flex w-full items-center justify-end border-t-2 transition-all sm:gap-2 sm:px-3 @[1280px]/app:justify-between'
+      className={cn(
+        'bg-background border-tertiary px-sm right-0 bottom-0 z-10 flex w-full items-center justify-end border-t-2 transition-all sm:gap-2 sm:px-3 @[1280px]/app:justify-between',
+        scrollParent ? 'sticky' : 'bulk-select-container fixed'
+      )}
       style={{
-        paddingLeft: filtersOpen ? '308px' : undefined,
+        paddingLeft: filtersOpen && !scrollParent ? '308px' : undefined,
       }}
     >
       {isSelecting && selectAllError && (

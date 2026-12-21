@@ -8,6 +8,7 @@ import type { FeedTab } from '@/types/filters/feed'
 import { useAppDispatch } from '@/state/hooks'
 import { usePathname } from 'next/navigation'
 import { setFilterPanelOpen } from '@/state/reducers/filterPanel'
+import { openProfileFilters } from '@/state/reducers/filters/profileFilters'
 import { Address } from 'ethereum-identity-kit'
 import { useFilterUrlSync } from '@/hooks/filters/useFilterUrlSync'
 import { clearBulkSelect, setBulkSelectIsSelecting } from '@/state/reducers/modals/bulkSelectModal'
@@ -26,6 +27,7 @@ const FilterContext = createContext<FilterContextValue | undefined>(undefined)
 
 interface FilterProviderProps {
   children: ReactNode
+  embedded?: boolean
   filterType: FilterContextType
   profileTab?: ProfileTabType
   categoryTab?: CategoryTabType
@@ -33,7 +35,40 @@ interface FilterProviderProps {
   profileAddress?: Address
 }
 
-export const FilterProvider: React.FC<FilterProviderProps> = ({
+export const FilterProvider: React.FC<FilterProviderProps> = (props) => {
+  if (props.embedded && props.filterType === 'profile' && props.profileAddress) {
+    return (
+      <EmbeddedProfileFilters address={props.profileAddress} tab={props.profileTab}>
+        {props.children}
+      </EmbeddedProfileFilters>
+    )
+  }
+  return <PageFilterProvider {...props} />
+}
+
+// Each embedded profile has a private filter store. Never synchronize its tab,
+// filters or scroll position with the dashboard URL.
+const EmbeddedProfileFilters = ({
+  address,
+  tab,
+  children,
+}: {
+  address: Address
+  tab?: ProfileTabType
+  children: ReactNode
+}) => {
+  const dispatch = useAppDispatch()
+  useEffect(() => {
+    dispatch(openProfileFilters({ address, restoreScroll: false }))
+  }, [address, dispatch])
+  return (
+    <FilterContext.Provider value={{ filterType: 'profile', profileTab: tab, profileAddress: address }}>
+      {children}
+    </FilterContext.Provider>
+  )
+}
+
+const PageFilterProvider: React.FC<FilterProviderProps> = ({
   children,
   filterType,
   profileTab,

@@ -5,6 +5,7 @@ import { authFetch } from '../authFetch'
 
 interface GetCommentFeedParams {
   owner?: string
+  author?: string
   clubs?: string[]
   page?: number
   limit?: number
@@ -13,6 +14,7 @@ interface GetCommentFeedParams {
 
 export const getCommentFeed = async ({
   owner,
+  author,
   clubs = [],
   page = 1,
   limit = 20,
@@ -22,6 +24,7 @@ export const getCommentFeed = async ({
   params.set('page', String(page))
   params.set('limit', String(limit))
   if (owner) params.set('owner', owner)
+  if (author) params.set('author', author)
   if (clubs.length > 0) params.set('clubs', clubs.join(','))
   if (watchlist) params.set('watchlist', 'true')
 

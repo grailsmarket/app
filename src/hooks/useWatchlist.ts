@@ -36,6 +36,7 @@ const useWatchlist = (name: string, tokenId: string, fetchWatchSettings = true, 
 
   const invalidateWatchlist = () => {
     queryClient.refetchQueries({ queryKey: ['isWatchlisted', name, userAddress, fetchWatchlistItem] })
+    queryClient.invalidateQueries({ queryKey: ['dashboard', 'watchlist', userAddress] })
   }
 
   const addToWatchlistMutation = useMutation({

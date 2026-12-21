@@ -6,6 +6,7 @@ import { ShortArrow } from 'ethereum-identity-kit'
 import { useCategories } from '@/components/filters/hooks/useCategories'
 import { useClickAway } from '@/hooks/useClickAway'
 import { getCategoryDetails } from '@/utils/getCategoryDetails'
+import { API_URL } from '@/constants/api'
 import { cn } from '@/utils/tailwind'
 import CheckIcon from 'public/icons/check.svg'
 
@@ -13,10 +14,11 @@ const MAX_SELECTED_CLUBS = 10
 
 interface CategoryMultiSelectProps {
   selectedClubs: string[]
+  compact?: boolean
   onSelectedClubsChange: (clubs: string[]) => void
 }
 
-const CategoryMultiSelect: React.FC<CategoryMultiSelectProps> = ({ selectedClubs, onSelectedClubsChange }) => {
+const CategoryMultiSelect: React.FC<CategoryMultiSelectProps> = ({ selectedClubs, onSelectedClubsChange, compact }) => {
   const [isOpen, setIsOpen] = useState(false)
   const [prefetch, setPrefetch] = useState(false)
   const needsCategoriesData = isOpen || prefetch || selectedClubs.length === 1
@@ -40,7 +42,10 @@ const CategoryMultiSelect: React.FC<CategoryMultiSelectProps> = ({ selectedClubs
   }
 
   return (
-    <div ref={dropdownRef as React.RefObject<HTMLDivElement>} className='relative max-w-1/2'>
+    <div
+      ref={dropdownRef as React.RefObject<HTMLDivElement>}
+      className={cn('relative', compact ? 'w-full' : 'max-w-1/2')}
+    >
       <button
         type='button'
         onClick={() => setIsOpen((open) => !open)}
@@ -55,6 +60,7 @@ const CategoryMultiSelect: React.FC<CategoryMultiSelectProps> = ({ selectedClubs
                 <Image
                   key={club}
                   src={getCategoryDetails(club).avatar}
+                  unoptimized={API_URL.startsWith('http:')}
                   alt={club}
                   width={20}
                   height={20}
@@ -69,7 +75,12 @@ const CategoryMultiSelect: React.FC<CategoryMultiSelectProps> = ({ selectedClubs
       </button>
 
       {isOpen && (
-        <div className='bg-background border-tertiary absolute left-0 z-50 mt-1 max-h-[min(420px,60vh)] w-full min-w-[240px] overflow-y-auto rounded-md border-2 shadow-lg'>
+        <div
+          className={cn(
+            'bg-background border-tertiary absolute left-0 z-50 mt-1 w-full min-w-[240px] overflow-y-auto rounded-md border-2 shadow-lg',
+            compact !== undefined ? 'max-h-44' : 'max-h-[min(420px,60vh)]'
+          )}
+        >
           <button
             type='button'
             onClick={() => onSelectedClubsChange([])}
@@ -96,6 +107,7 @@ const CategoryMultiSelect: React.FC<CategoryMultiSelectProps> = ({ selectedClubs
                 <span className='flex min-w-0 items-center gap-2'>
                   <Image
                     src={details.avatar}
+                    unoptimized={API_URL.startsWith('http:')}
                     alt={category.display_name}
                     width={20}
                     height={20}

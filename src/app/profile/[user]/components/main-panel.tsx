@@ -1,6 +1,6 @@
 'use client'
 
-import React, { Suspense, useEffect } from 'react'
+import React, { Suspense, useContext, useEffect } from 'react'
 import { FilterProvider } from '@/context/filters'
 import { Address, isAddress } from 'viem'
 import FilterPanel from '@/components/filters'
@@ -20,6 +20,8 @@ import { PROFILE_TABS } from '@/constants/domains/portfolio/tabs'
 import ActionButtons from './actionButtons'
 import { useFilterRouter } from '@/hooks/filters/useFilterRouter'
 import { accountQueryKey } from '@/utils/queryKeys'
+import { EmbeddedScrollContext } from '@/hooks/useVirtualScroll'
+import { cn } from '@/utils/tailwind'
 
 interface Props {
   user: string
@@ -30,6 +32,7 @@ interface Props {
 const MainPanel: React.FC<Props> = ({ user, list, resolvedOwner }) => {
   const { userAddress, authStatus } = useUserContext()
   const { selectedTab } = useAppSelector(selectUserProfile)
+  const embedded = !!useContext(EmbeddedScrollContext)
   const profileTab = selectedTab.value
   const routeAddress = isAddress(user, { strict: false }) ? user : undefined
   const { data: fetchedUserAccount, isLoading } = useQuery({
@@ -64,13 +67,26 @@ const MainPanel: React.FC<Props> = ({ user, list, resolvedOwner }) => {
 
   return (
     <Suspense>
-      <FilterProvider key={address} filterType='profile' profileTab={selectedTab} profileAddress={address}>
+      <FilterProvider
+        key={address}
+        embedded={embedded}
+        filterType='profile'
+        profileTab={selectedTab}
+        profileAddress={address}
+      >
         <div className='w-full'>
           <div className='z-10 w-full'>
-            <div className='bg-background relative flex min-h-[calc(100dvh-56px)] w-full flex-col gap-0 md:min-h-[calc(100dvh-70px)]'>
+            <div
+              className={cn(
+                'bg-background relative flex w-full flex-col gap-0',
+                embedded
+                  ? 'min-h-full [&_.transition-top]:top-12! @[48rem]/app:[&_.transition-top]:top-14! [&>div:first-child]:top-0!'
+                  : 'min-h-[calc(100dvh-56px)] md:min-h-[calc(100dvh-70px)]'
+              )}
+            >
               <TabSwitcher user={address} />
               <div className='relative flex w-full flex-row gap-0 transition-all duration-300'>
-                <FilterPanel />
+                <FilterPanel embedded={embedded} />
                 <ProfileContent
                   key={profileTab}
                   userAddress={address}
@@ -81,7 +97,7 @@ const MainPanel: React.FC<Props> = ({ user, list, resolvedOwner }) => {
                   isMyProfile={isMyProfile}
                 />
               </div>
-              <ActionButtons />
+              {!embedded && <ActionButtons />}
             </div>
           </div>
         </div>

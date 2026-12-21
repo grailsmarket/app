@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { configureStore } from '@reduxjs/toolkit'
+import { createProfileWidgetStore } from '../../context/ProfileWidgetProvider'
+import { resolveLookup } from './resolveLookup'
+import { PROFILE_TABS } from '@/constants/domains/portfolio/tabs'
+import reducer from '@/state/reducers'
+import { changeTab, setUserId } from '@/state/reducers/portfolio/profile'
+import { openProfileFilters } from '@/state/reducers/filters/profileFilters'
+import { selectProfileDomainsFilters, setSearch } from '@/state/reducers/filters/profileDomainsFilters'
+import { setFilterPanelOpen } from '@/state/reducers/filterPanel'
+import { setViewType } from '@/state/reducers/view'
+
+test('embedded profile widgets isolate tabs, filters and display mode while sharing the current account', () => {
+  const app = configureStore({ reducer })
+  const a = createProfileWidgetStore(app)
+  const b = createProfileWidgetStore(app)
+  const address = '0x1111111111111111111111111111111111111111'
+  for (const store of [app, a, b]) store.dispatch(openProfileFilters({ address, restoreScroll: false }))
+  a.dispatch(setSearch('alpha'))
+  b.dispatch(setSearch('beta'))
+  a.dispatch(changeTab(PROFILE_TABS[1]))
+  a.dispatch(setFilterPanelOpen(true))
+  a.dispatch(setViewType('list'))
+
+  assert.equal(selectProfileDomainsFilters(a.getState()).search, 'alpha')
+  assert.equal(selectProfileDomainsFilters(b.getState()).search, 'beta')
+  assert.equal(selectProfileDomainsFilters(app.getState()).search, '')
+  assert.deepEqual(a.getState().profile.profile.selectedTab, PROFILE_TABS[1])
+  for (const store of [app, b]) {
+    assert.deepEqual(store.getState().profile.profile.selectedTab, PROFILE_TABS[0])
+    assert.equal(store.getState().view.viewType, 'grid')
+    assert.equal(store.getState().filterPanel.open, false)
+  }
+  app.dispatch(setUserId(22))
+  assert.equal(a.getState().profile.profile.userId, 22)
+  assert.equal(b.getState().profile.profile.userId, 22)
+})
+
+test('dashboard lookups normalize shorthand and validate identifiers supplied in shared layouts', () => {
+  assert.equal(resolveLookup(' Example '), 'example.eth')
+  assert.equal(resolveLookup('foo.example.eth'), 'foo.example.eth')
+  const address = '0xAbCd111111111111111111111111111111111111'
+  assert.equal(resolveLookup(address, true), address.toLowerCase())
+  assert.equal(resolveLookup('example/test.eth'), null)
+  assert.equal(resolveLookup('..'), null)
+  assert.equal(resolveLookup(''), null)
+})

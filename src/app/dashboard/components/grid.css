@@ -1,0 +1,32 @@
+.dashboard-grid .react-grid-item.react-grid-placeholder {
+  background: var(--primary);
+  border-radius: var(--radius-lg);
+  pointer-events: none;
+}
+
+.dashboard-grid .react-grid-item > .react-resizable-handle {
+  height: calc(var(--spacing) * 7);
+  width: calc(var(--spacing) * 7);
+  opacity: 0.65;
+  touch-action: none;
+}
+
+.dashboard-grid .react-grid-item > .react-resizable-handle::after {
+  border-color: var(--neutral);
+  width: var(--padding-md);
+  height: var(--padding-md);
+  right: var(--padding-sm);
+  bottom: var(--padding-sm);
+}
+
+.dashboard-grid .react-grid-item > .react-resizable-handle:hover::after,
+.dashboard-grid .react-grid-item.resizing > .react-resizable-handle::after {
+  border-color: var(--primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-grid,
+  .dashboard-grid .react-grid-item {
+    transition: none;
+  }
+}

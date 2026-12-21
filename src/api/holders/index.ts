@@ -52,11 +52,13 @@ export const fetchHolders = async ({
 }
 
 interface FetchAllHoldersParams {
+  categories?: string[]
   page?: number
   limit?: number
 }
 
 export const fetchAllHolders = async ({
+  categories = [],
   page = 1,
   limit = 20,
 }: FetchAllHoldersParams = {}): Promise<HoldersResponse> => {
@@ -66,6 +68,7 @@ export const fetchAllHolders = async ({
     limit: String(limit),
   })
 
+  categories.forEach((category) => params.append('clubs[]', category))
   const response = await fetch(`${API_URL}/clubs/holders?${params}`)
 
   if (!response.ok) {

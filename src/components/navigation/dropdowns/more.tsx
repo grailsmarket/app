@@ -3,6 +3,7 @@
 import React from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import dashboardIcon from 'public/icons/grid-primary.svg'
 import analyticsIcon from 'public/icons/analytics-primary.svg'
 import trophyIcon from 'public/icons/trophy-primary.svg'
 import activityIcon from 'public/icons/activity-primary.svg'
@@ -61,6 +62,20 @@ const More: React.FC<MoreProps> = ({ setDropdownOption, previousDropdownOption }
       description: 'Live ENS comments across Grails.',
       icon: <Image src={chatIcon} alt='Feed' width={24} height={24} />,
       href: '/feed',
+      onClick: () => setDropdownOption(null),
+    },
+    {
+      title: 'Dashboard',
+      description: 'Arrange your own market and portfolio widgets.',
+      icon: <Image src={dashboardIcon} alt='' width={24} height={24} />,
+      href: '/dashboard',
+      onClick: () => setDropdownOption(null),
+    },
+    {
+      title: 'Community Dashboards',
+      description: 'Browse and copy public dashboards.',
+      icon: <Image src={dashboardIcon} alt='' width={24} height={24} />,
+      href: '/dashboards',
       onClick: () => setDropdownOption(null),
     },
   ]

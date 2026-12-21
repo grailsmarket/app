@@ -28,5 +28,12 @@ export const useOwnerAddressLookup = (ownerInput: string) => {
   const oppositeIdentifier = isAddress(ownerInput) ? (ownerEnsName ?? undefined) : (ownerAddress ?? undefined)
   const ownerError = debouncedOwnerInput.length > 0 && query.isError ? 'Enter a valid ENS name or address' : null
 
-  return { ownerAddress, ownerEnsName, oppositeIdentifier, ownerError, debouncedOwnerInput }
+  return {
+    ownerAddress,
+    ownerEnsName,
+    oppositeIdentifier,
+    ownerError,
+    debouncedOwnerInput,
+    lookupComplete: query.isSuccess || query.isError,
+  }
 }

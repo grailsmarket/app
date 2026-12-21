@@ -1,0 +1,22 @@
+/* Keep the kit's scale animation and constrain only dashboard owner cards. */
+.owner :global(.profile-tooltip-content) {
+  left: 0 !important;
+  translate: min(0px, calc(var(--room-right) - var(--padding-md) - 100%)) 0;
+}
+
+.owner[data-side='above'] :global(.profile-tooltip--bottom) {
+  top: auto !important;
+  bottom: calc(100% + var(--padding-md)) !important;
+}
+
+.owner[data-side='below'] :global(.profile-tooltip--top) {
+  top: calc(100% + var(--padding-md)) !important;
+  bottom: auto !important;
+}
+
+.owner :global(.tooltip-card) {
+  max-width: calc(100vw - 2 * var(--padding-md));
+  max-height: calc(var(--room-vertical) - 2 * var(--padding-md));
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}

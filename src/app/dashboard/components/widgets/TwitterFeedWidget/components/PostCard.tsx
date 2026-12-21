@@ -11,7 +11,7 @@ export const PostCard: React.FC<{ post: TwitterPost; onExpandMedia: (media: Twit
   post,
   onExpandMedia,
 }) => (
-  <article className='border-tertiary hover:bg-secondary/50 border-b px-4 py-3 transition-colors'>
+  <article className='border-tertiary border-b bg-black px-4 py-3'>
     <div className='flex gap-3'>
       <a href={`https://x.com/${post.author.username}`} target='_blank' rel='noreferrer' className='shrink-0'>
         {post.author.profileImageUrl ? (

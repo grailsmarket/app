@@ -9,6 +9,8 @@ import { useAppDispatch, useAppSelector } from '@/state/hooks'
 import { removeComponent, renameComponent } from '@/state/reducers/dashboard'
 import { selectDashboardComponent } from '@/state/reducers/dashboard/selectors'
 import { WIDGET_LABELS, type DashboardComponentType } from '@/state/reducers/dashboard/types'
+import { cn } from '@/utils/tailwind'
+import twitterFeedStyles from './widgets/TwitterFeedWidget/feed.module.css'
 
 // Keep a failed widget removable and leave the rest of the dashboard usable.
 class WidgetErrorBoundary extends React.Component<React.PropsWithChildren, { failed: boolean }> {
@@ -69,7 +71,10 @@ const DashboardComponentWrapper: React.FC<DashboardComponentWrapperProps> = ({
   return (
     <section
       aria-label={displayName}
-      className='border-tertiary bg-background flex h-full flex-col overflow-hidden rounded-lg border'
+      className={cn(
+        'border-tertiary bg-background flex h-full flex-col overflow-hidden rounded-lg border',
+        type === 'twitter-feed' && twitterFeedStyles.feed
+      )}
     >
       {readOnly ? (
         <h2 className='border-tertiary px-lg shrink-0 truncate border-b py-3 text-lg font-semibold' title={displayName}>

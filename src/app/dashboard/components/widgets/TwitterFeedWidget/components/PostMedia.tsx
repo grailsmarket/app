@@ -25,7 +25,7 @@ export const PostMedia: React.FC<{
   const layoutId = buildMediaLayoutId(postId, activeMedia.key)
 
   return (
-    <div className='border-tertiary bg-secondary relative mt-3 overflow-hidden rounded-lg border'>
+    <div className='border-tertiary relative mt-3 overflow-hidden rounded-lg border bg-black'>
       <div className='relative flex aspect-[16/10] items-center justify-center overflow-hidden'>
         {canExpand && previewSrc ? (
           <button

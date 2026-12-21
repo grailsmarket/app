@@ -1,0 +1,14 @@
+/* Keep the feed, its title and shared controls on the same dark palette. */
+.feed {
+  color-scheme: dark;
+  --background: #000;
+  --foreground: #fff;
+  --neutral: #aaa;
+  --secondary: #333;
+  --tertiary: #444;
+  --primary: #ffdfc0;
+  --available: #2db5ff;
+  --premium: #2de62d;
+  --grace: #efb100;
+  color: var(--foreground);
+}

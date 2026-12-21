@@ -9,7 +9,7 @@ import PrimaryButton from '@/components/ui/buttons/primary'
 import SecondaryButton from '@/components/ui/buttons/secondary'
 import Notice from '@/components/ui/modal/notice'
 import NoResults from '@/components/ui/noResults'
-import User from '@/components/ui/user'
+import DashboardOwner from '@/app/dashboard/components/DashboardOwner'
 import { WIDGET_LABELS } from '@/state/reducers/dashboard/types'
 import { localizeNumber } from '@/utils/localizeNumber'
 import { formatTimeAgo } from '@/utils/time/formatTimeAgo'
@@ -46,9 +46,7 @@ const DashboardCard = ({ dashboard }: { dashboard: PublicDashboardSummary }) => 
         </Link>
       </h2>
       <div className='flex flex-wrap items-center gap-2'>
-        <div className='relative max-w-full'>
-          <User address={owner.address} className='max-w-full' />
-        </div>
+        <DashboardOwner address={owner.address} />
         <time dateTime={publishedAt} className='text-neutral text-md'>
           Published {formatTimeAgo(publishedAt)}
         </time>

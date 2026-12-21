@@ -12,14 +12,16 @@ import { openDashboardSession } from '@/api/dashboard'
 import PrimaryButton from '@/components/ui/buttons/primary'
 import LoadingSpinner from '@/components/ui/loadingSpinner'
 import Notice from '@/components/ui/modal/notice'
-import User from '@/components/ui/user'
+import DashboardOwner from '../../components/DashboardOwner'
 import DashboardGrid from '../../components/DashboardGrid'
 import { DashboardActivityProvider } from '../../context/DashboardActivityProvider'
 import { PublicDashboardProvider } from '../../context/PublicDashboardProvider'
 import { writePreference } from '../../hooks/dashboardAutoSave'
 
+const navLink = 'text-primary font-semibold whitespace-nowrap hover:underline'
+
 const Browse = () => (
-  <Link className='text-primary text-lg font-semibold hover:underline' href='/dashboards'>
+  <Link className={navLink} href='/dashboards'>
     Community dashboards
   </Link>
 )
@@ -94,26 +96,38 @@ export default function SharedDashboard({ slug }: { slug: string }) {
 
   return (
     <main className='min-h-screen min-w-0'>
-      <header className='p-lg md:px-xl border-tertiary flex flex-wrap items-center justify-between gap-4 border-b-2'>
-        <div className='flex min-w-0 flex-col items-start gap-1'>
+      <header className='p-md @[40rem]/app:px-lg border-tertiary flex flex-col gap-1 border-b-2'>
+        <nav className='text-md flex min-h-7 items-center justify-between gap-1 @[26.25rem]/app:text-lg'>
           <Browse />
-          <h1 className='font-sedan-sc text-3xl wrap-anywhere md:text-4xl'>{data.name}</h1>
-          <div className='text-neutral flex items-center gap-2 text-lg'>
-            By <User address={data.owner.address} />
+          <div className='flex items-center gap-2 @[40rem]/app:gap-4'>
+            {!isOwner && (
+              <PrimaryButton
+                className='px-md text-md @[40rem]/app:px-lg h-7 whitespace-nowrap @[40rem]/app:text-lg @[48rem]/app:h-7'
+                onClick={copy}
+                disabled={copying || isSigningIn}
+              >
+                <span className='@[40rem]/app:hidden' aria-hidden>
+                  {copying ? '…' : 'Copy'}
+                </span>
+                <span className='sr-only @[40rem]/app:not-sr-only'>
+                  {copying ? 'Copying…' : signedIn ? 'Copy to my dashboards' : 'Sign in to copy'}
+                </span>
+              </PrimaryButton>
+            )}
+            <Link className={navLink} href='/dashboard'>
+              My dashboards
+            </Link>
+          </div>
+        </nav>
+        <div className='flex min-w-0 items-center justify-between gap-2'>
+          <h1 className='font-sedan-sc truncate text-2xl leading-tight @[40rem]/app:text-3xl' title={data.name}>
+            {data.name}
+          </h1>
+          <div className='flex max-w-1/2 min-w-0 shrink-0 items-center gap-1 text-lg @[40rem]/app:gap-2'>
+            <span className='text-neutral'>by</span>
+            <DashboardOwner address={data.owner.address} />
           </div>
         </div>
-        {isOwner ? (
-          <Link className='text-primary text-lg font-semibold hover:underline' href='/dashboard'>
-            My dashboards
-          </Link>
-        ) : (
-          <PrimaryButton
-            onClick={copy}
-            disabled={copying || isSigningIn || (!!userAddress && authStatus === 'loading')}
-          >
-            {copying ? 'Copying…' : signedIn ? 'Copy to my dashboards' : 'Sign in to copy'}
-          </PrimaryButton>
-        )}
       </header>
       {copyError && (
         <Notice tone='danger' className='m-4'>

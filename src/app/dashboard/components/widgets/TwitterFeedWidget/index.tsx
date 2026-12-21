@@ -32,11 +32,8 @@ const TwitterFeedWidget: React.FC<TwitterFeedWidgetProps> = ({ instanceId }) => 
 
   return (
     <LayoutGroup id={instanceId}>
-      <div className='bg-background text-foreground flex h-full flex-col overflow-hidden'>
-        <form
-          onSubmit={handleSubmit}
-          className='border-tertiary bg-background flex shrink-0 items-center border-b py-0.5'
-        >
+      <div className='text-foreground flex h-full flex-col overflow-hidden bg-black'>
+        <form onSubmit={handleSubmit} className='border-tertiary flex shrink-0 items-center border-b bg-black py-0.5'>
           <div className='text-foreground flex h-10 shrink-0 items-center pl-3 text-lg font-semibold'>@</div>
           <input
             aria-label='X username'
@@ -47,16 +44,18 @@ const TwitterFeedWidget: React.FC<TwitterFeedWidgetProps> = ({ instanceId }) => 
             spellCheck={false}
             autoCapitalize='none'
             autoCorrect='off'
-            className='placeholder:text-neutral h-10 min-w-0 flex-1 bg-transparent px-1 text-lg font-medium outline-none'
+            className='placeholder:text-neutral h-10 min-w-0 flex-1 bg-black px-1 text-lg font-medium outline-none'
           />
           <PrimaryButton className='mr-2 h-8 shrink-0'>Load</PrimaryButton>
         </form>
 
-        {inputError && <div className='border-tertiary border-b px-4 py-2 text-sm text-red-400'>{inputError}</div>}
+        {inputError && (
+          <div className='border-tertiary border-b bg-black px-4 py-2 text-sm text-red-400'>{inputError}</div>
+        )}
 
         <MediaLightbox expanded={expandedMedia} onClose={() => setExpandedMedia(null)} />
 
-        <div key={handle} className='min-h-0 flex-1 overflow-y-auto'>
+        <div key={handle} className='min-h-0 flex-1 overflow-y-auto bg-black'>
           {query.isLoading ? (
             <PostSkeletonList />
           ) : query.isError && !posts.length ? (
@@ -76,7 +75,7 @@ const TwitterFeedWidget: React.FC<TwitterFeedWidgetProps> = ({ instanceId }) => 
                 />
               ))}
 
-              <div ref={loadMoreRef} className='min-h-8'>
+              <div ref={loadMoreRef} className='min-h-8 bg-black'>
                 {query.isFetchingNextPage && <PostSkeleton />}
                 {query.isFetchNextPageError && (
                   <button className='text-primary w-full cursor-pointer p-3' onClick={() => query.fetchNextPage()}>

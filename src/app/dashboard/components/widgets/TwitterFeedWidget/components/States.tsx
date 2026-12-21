@@ -11,7 +11,7 @@ export const PostSkeletonList: React.FC = () => (
 )
 
 export const PostSkeleton: React.FC = () => (
-  <div className='border-tertiary border-b px-4 py-3'>
+  <div className='border-tertiary border-b bg-black px-4 py-3'>
     <div className='flex gap-3'>
       <LoadingCell height='40px' width='40px' radius='50%' />
       <div className='min-w-0 flex-1 space-y-2'>
@@ -25,7 +25,7 @@ export const PostSkeleton: React.FC = () => (
 )
 
 export const ErrorState: React.FC<{ message: string; retry: () => void }> = ({ message, retry }) => (
-  <div className='flex h-full flex-col items-center justify-center px-6 text-center'>
+  <div className='flex h-full flex-col items-center justify-center bg-black px-6 text-center'>
     <div className='text-foreground text-base font-bold'>Posts are unavailable</div>
     <div role='alert' className='text-neutral mt-1 text-lg'>
       {message}
@@ -37,12 +37,12 @@ export const ErrorState: React.FC<{ message: string; retry: () => void }> = ({ m
 )
 
 export const EmptyState: React.FC<{ handle: string }> = ({ handle }) => (
-  <div className='flex h-full flex-col items-center justify-center px-6 text-center'>
+  <div className='flex h-full flex-col items-center justify-center bg-black px-6 text-center'>
     <div className='text-foreground text-base font-bold'>No posts yet</div>
     <div className='text-neutral mt-1 text-lg'>@{handle} has no original posts to show.</div>
   </div>
 )
 
 export const MediaFallback: React.FC = () => (
-  <div className='text-neutral flex h-full w-full items-center justify-center text-sm'>Media unavailable</div>
+  <div className='text-neutral flex h-full w-full items-center justify-center bg-black text-sm'>Media unavailable</div>
 )

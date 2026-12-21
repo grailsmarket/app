@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { CostSkeleton } from '@/components/ui/ensSkeletons'
 import { SkeletonText } from '@/components/ui/loadingSkeleton'
 
@@ -32,6 +33,8 @@ import ErrorView from './components/error-view'
 import CancelView, { CancelFooter, ProgressFooter } from './components/cancel-view'
 import { getRenewalSteps } from './components/renewal-steps'
 import { formatExpiryDate, formatRenewalDuration, getNewExpiry } from './components/renewal-format'
+
+const SpiceRenewal = dynamic(() => import('./components/spice-renewal'), { ssr: false })
 
 const KEEP_OPEN_HINT = 'Keep this window open until the transaction confirms.'
 
@@ -88,12 +91,20 @@ const ExtendModal: React.FC<ExtendModalProps> = ({ onClose }) => {
     isLoadingQuote,
     isLoadingFunds,
     parametersLocked,
+    order,
+    startSpiceRenewal,
+    finishSpiceRenewal,
+    backToReview,
     handleSubmit,
     handleClose,
     transactionUrl,
   } = useRenewalModal(onClose)
 
   if (domains.length === 0) return null
+
+  if (order) {
+    return <SpiceRenewal order={order} onBack={backToReview} onClose={handleClose} onVerified={finishSpiceRenewal} />
+  }
 
   const title = `Extend Name${domains.length > 1 ? 's' : ''}`
   const isBulk = domains.length > 1
@@ -316,6 +327,11 @@ const ExtendModal: React.FC<ExtendModalProps> = ({ onClose }) => {
       footer={
         <>
           {primaryButton}
+          {startSpiceRenewal && (
+            <SecondaryButton onClick={startSpiceRenewal} className={modalActionClassName}>
+              Pay from another chain
+            </SecondaryButton>
+          )}
           {closeButton}
         </>
       }

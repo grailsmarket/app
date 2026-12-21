@@ -16,7 +16,14 @@ import { generateEmptyName } from '@/utils/generateEmptyName'
 import { config } from '@/lib/config'
 import { RENEWER_V1_ABI } from '@/constants/web3/abi/ensRenewerV1'
 import { BULK_REGISTRAR_ABI } from '@/constants/web3/abi/BulkRegistrar'
-import { checkRenewal, renewalCalls, verifyRenewal, type RenewalOrder } from '@/utils/spiceRenewal'
+import {
+  checkRenewal,
+  FailedRenewal,
+  supportsSpiceRenewal,
+  renewalCalls,
+  verifyRenewal,
+  type RenewalOrder,
+} from '@/utils/spiceRenewal'
 
 const payer = '0x1111111111111111111111111111111111111111'
 const executor = '0x2222222222222222222222222222222222222222'
@@ -74,7 +81,7 @@ function fixture(version: 1 | 2) {
         : [transfer(executor, config.ensBulkRegistrar), transfer(config.ensBulkRegistrar, beneficiary)]),
     ],
   } as unknown as TransactionReceipt
-  return { order, host, receipt, quote, state }
+  return { order, host, receipt, quote, state, transfer }
 }
 
 for (const version of [1, 2] as const) {
@@ -129,14 +136,22 @@ for (const version of [1, 2] as const) {
 }
 
 test('V2 rejects V1 routing and a caught per-name failure', async () => {
-  const { order, host, receipt } = fixture(2)
+  const { order, host, receipt, transfer } = fixture(2)
   assert.throws(() => renewalCalls({ ...order, v1Bitmap: [BigInt(1)] }, executor, total, context))
   receipt.logs.push({
     address: config.ensBulkRegistrar,
     topics: encodeEventTopics({ abi: BULK_REGISTRAR_ABI, eventName: 'NameRenewalFailed', args: { index: BigInt(0) } }),
     data: encodeAbiParameters([{ type: 'string' }, { type: 'bytes' }], [label, '0x']),
   } as TransactionReceipt['logs'][number])
-  await assert.rejects(verifyRenewal(host.publicClient, order, executor, receipt), /not extended/)
+  const verify = () => verifyRenewal(host.publicClient, order, executor, receipt)
+  await assert.rejects(verify(), (error) => error instanceof FailedRenewal && !error.message.includes('returned'))
+  receipt.logs.splice(
+    0,
+    3,
+    transfer(executor, config.ensBulkRegistrar) as TransactionReceipt['logs'][number],
+    transfer(config.ensBulkRegistrar, executor) as TransactionReceipt['logs'][number]
+  )
+  await assert.rejects(verify(), (error) => error instanceof FailedRenewal && error.message.includes('returned'))
 })
 
 test('V1 verifies the wrapped owner instead of crediting the wrapper', async () => {
@@ -158,4 +173,10 @@ test('V2 rejects an unrelated registry state and a duplicate payment', async () 
   state.latestOwner = owner
   receipt.logs.push(receipt.logs[1])
   await assert.rejects(verifyRenewal(host.publicClient, order, executor, receipt), /USDC/)
+})
+
+test('Invalid owner data hides only the cross-chain route', () => {
+  const { order } = fixture(2)
+  order.entry.domain.owner = '0x1234'
+  assert.equal(supportsSpiceRenewal(order.entry), false)
 })

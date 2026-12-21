@@ -12,12 +12,13 @@ import {
 } from '@spicenet-io/spiceflow-ui'
 import { formatUnits, isAddress, isAddressEqual, isHash, type TransactionReceipt } from 'viem'
 import { useAccount, useSignMessage } from 'wagmi'
+import TxLink from '@/components/ui/modal/txLink'
 import PrimaryButton from '@/components/ui/buttons/primary'
 import SecondaryButton from '@/components/ui/buttons/secondary'
 import ModalShell, { modalActionClassName, modalPrimaryActionClassName } from '@/components/ui/modal/modalShell'
 import { config } from '@/lib/config'
 import useExtendDomains from '@/hooks/registrar/useExtendDomains'
-import { checkRenewal, renewalCalls, type RenewalOrder, verifyRenewal } from '@/utils/spiceRenewal'
+import { checkRenewal, FailedRenewal, renewalCalls, type RenewalOrder, verifyRenewal } from '@/utils/spiceRenewal'
 import { formatExpiryDate } from './renewal-format'
 
 const destinationToken = { chainId: 1, address: config.usdcAddress, symbol: 'USDC', decimals: 6 }
@@ -47,6 +48,7 @@ function Payment({ order, onClose, onBack, onVerified }: Props) {
   const { generateSiweMessage, loginWithSiwe } = useLoginWithSiwe()
   const { ready: walletsReady, wallets } = useWallets()
   const host = useExtendDomains()
+  const [failed, setFailed] = useState<FailedRenewal | null>(null)
   const [source, setSource] = useState<Asset | null>(null)
   const [signingIn, setSigningIn] = useState(false)
   const [loginError, setLoginError] = useState('')
@@ -137,10 +139,35 @@ function Payment({ order, onClose, onBack, onVerified }: Props) {
     async onSuccess(hash) {
       if (!executor || !isHash(hash)) throw new Error('Waiting for the Ethereum receipt.')
       const receipt = await host.publicClient.getTransactionReceipt({ hash })
-      await verifyRenewal(host.publicClient, order, executor, receipt)
+      try {
+        await verifyRenewal(host.publicClient, order, executor, receipt)
+      } catch (error) {
+        if (error instanceof FailedRenewal) setFailed(error)
+        throw error
+      }
       onVerified(receipt)
     },
   })
+
+  if (failed) {
+    return (
+      <ModalShell
+        title='Renewal failed'
+        onClose={onClose}
+        footer={
+          <SecondaryButton className={modalActionClassName} onClick={onClose}>
+            Close
+          </SecondaryButton>
+        }
+      >
+        <div className='flex flex-col items-start gap-3'>
+          <p className='font-bold wrap-anywhere'>{entry.domain.name}</p>
+          <p role='alert'>{failed.message}</p>
+          <TxLink hash={failed.hash} label='Ethereum' />
+        </div>
+      </ModalShell>
+    )
+  }
 
   const { assets, quote, fees, status } = flow
   const { preview, sourceSpendCap } = fees
@@ -197,7 +224,7 @@ function Payment({ order, onClose, onBack, onVerified }: Props) {
             </PrimaryButton>
           ) : (
             <PrimaryButton className={modalPrimaryActionClassName} disabled={!canPay || locked} onClick={flow.submit}>
-              {locked || pending ? 'Checking renewal…' : 'Extend ' + entry.domain.name}
+              {locked || pending ? 'Checking renewal…' : 'Pay and extend'}
             </PrimaryButton>
           )}
           <SecondaryButton className={modalActionClassName} disabled={locked} onClick={pending ? onClose : onBack}>
@@ -208,7 +235,8 @@ function Payment({ order, onClose, onBack, onVerified }: Props) {
     >
       <div className='flex flex-col gap-3'>
         <div className='bg-secondary border-tertiary rounded-lg border p-3'>
-          <p className='truncate font-bold'>{entry.domain.name}</p>
+          <p className='font-bold wrap-anywhere'>{entry.domain.name}</p>
+          <p>Current expiration: {formatExpiryDate(entry.currentExpiry * 1000)}</p>
           <p>New expiration: {formatExpiryDate((entry.currentExpiry + Number(entry.duration)) * 1000)}</p>
           <p>Renewal cost: {paymentAmount} USDC on Ethereum</p>
         </div>

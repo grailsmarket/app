@@ -3,6 +3,7 @@ import {
   type Address,
   encodeFunctionData,
   erc20Abi,
+  isAddress,
   isAddressEqual,
   labelhash,
   namehash,
@@ -30,25 +31,29 @@ export type RenewalOrder = {
 }
 
 const usdc = config.usdcAddress
-const referrer = pad(config.ensReferrerAddress)
+const referrer = () => pad(config.ensReferrerAddress)
 const beneficiary = '0x4f2083f5fbede34c2714affb3105539775f7fe64'
 const spender = (version: 1 | 2) => (version === 1 ? config.ensV2RenewerV1 : config.ensBulkRegistrar)
+
+const matches = (address: Address, expected: Address) => isAddress(address) && isAddressEqual(address, expected)
 
 export const supportsSpiceRenewal = (entry: RenewalEntry) =>
   config.publicChainId === '1' &&
   entry.version === entry.domain.version &&
   !!entry.domain.owner &&
-  !isAddressEqual(entry.domain.owner, zeroAddress) &&
+  isAddress(entry.domain.owner) &&
+  isAddress(config.ensReferrerAddress) &&
+  !matches(entry.domain.owner, zeroAddress) &&
   entry.currentExpiry > Date.now() / 1000 &&
-  isAddressEqual(usdc, '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48') &&
-  isAddressEqual(config.ensV2Registry, '0xf60aba43e1f7f3dab1186ff03b561401c9df85e2') &&
+  matches(usdc, '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48') &&
+  matches(config.ensV2Registry, '0xf60aba43e1f7f3dab1186ff03b561401c9df85e2') &&
   (entry.version === 1
-    ? isAddressEqual(config.ensV2RenewerV1, '0x56c447f308f463a01121c41e72b0e7e7557fcb68') &&
-      isAddressEqual(config.ensRegistrar, '0x57f1887a8bf19b14fc0df6fd9b2acc9af147ea85') &&
-      isAddressEqual(config.ensNameWrapper, '0xd4416b13d2b3a9abae7acd5d6c2bbdbe25686401')
-    : isAddressEqual(config.ensBulkRegistrar, '0x438edcb58703dfb2e1d4bb5e54a280e75a95ad90') &&
-      isAddressEqual(config.ensV2Registrar, '0xd6d8369e55c94ae8afa714e6cf7ab5be54d5cc81') &&
-      isAddressEqual(config.ensReferrerAddress, '0x387e4fd48122a6b6fe4717c5351860a43e35c852'))
+    ? matches(config.ensV2RenewerV1, '0x56c447f308f463a01121c41e72b0e7e7557fcb68') &&
+      matches(config.ensRegistrar, '0x57f1887a8bf19b14fc0df6fd9b2acc9af147ea85') &&
+      matches(config.ensNameWrapper, '0xd4416b13d2b3a9abae7acd5d6c2bbdbe25686401')
+    : matches(config.ensBulkRegistrar, '0x438edcb58703dfb2e1d4bb5e54a280e75a95ad90') &&
+      matches(config.ensV2Registrar, '0xd6d8369e55c94ae8afa714e6cf7ab5be54d5cc81') &&
+      matches(config.ensReferrerAddress, '0x387e4fd48122a6b6fe4717c5351860a43e35c852'))
 
 export function renewalCalls(order: RenewalOrder, executor: Address, amount: bigint, context: BuildActionCallsContext) {
   const { entry, total, v1Bitmap } = order
@@ -72,7 +77,7 @@ export function renewalCalls(order: RenewalOrder, executor: Address, amount: big
       ? encodeFunctionData({
           abi: RENEWER_V1_ABI,
           functionName: 'renewBatch',
-          args: [[{ label, duration, referrer }], usdc],
+          args: [[{ label, duration, referrer: referrer() }], usdc],
         })
       : encodeFunctionData({
           abi: BULK_REGISTRAR_ABI,
@@ -150,17 +155,50 @@ export async function checkRenewal(
   return state
 }
 
-export function checkPayment(
+export class FailedRenewal extends Error {
+  constructor(
+    readonly hash: TransactionReceipt['transactionHash'],
+    refunded: boolean
+  ) {
+    super(
+      refunded
+        ? 'The name was not extended. The registrar returned the renewal USDC to your Spice Flow payment wallet on Ethereum. Network fees still apply.'
+        : 'The name was not extended. Check the original transaction and your payment wallet before trying again.'
+    )
+  }
+}
+
+function paymentChecks(order: RenewalOrder, executor: Address, receipt: TransactionReceipt) {
+  const { total } = order
+  const transfers = parseEventLogs({ abi: erc20Abi, eventName: 'Transfer', logs: receipt.logs })
+  const paid = (from: Address, to: Address) =>
+    transfers.filter(
+      (log) =>
+        isAddressEqual(log.address, usdc) &&
+        isAddressEqual(log.args.from, from) &&
+        isAddressEqual(log.args.to, to) &&
+        log.args.value === total
+    ).length === 1
+  if (receipt.status !== 'success') throw new FailedRenewal(receipt.transactionHash, false)
+  if (order.entry.version === 2 && getFailedRenewalIndices(receipt).has(0))
+    throw new FailedRenewal(
+      receipt.transactionHash,
+      paid(executor, config.ensBulkRegistrar) && paid(config.ensBulkRegistrar, executor)
+    )
+  return paid
+}
+
+export async function verifyRenewal(
+  client: Client,
   order: RenewalOrder,
   executor: Address,
-  receipt: TransactionReceipt,
-  before: Awaited<ReturnType<typeof registration>>
+  receipt: TransactionReceipt
 ) {
   const { entry, total } = order
+  const paid = paymentChecks(order, executor, receipt)
   const v1 = entry.version === 1
   const registrar = v1 ? config.ensV2RenewerV1 : config.ensV2Registrar
-  if (receipt.status !== 'success' || (!v1 && getFailedRenewalIndices(receipt).size))
-    throw new Error('The name was not extended. Check the original transaction.')
+  const before = await registration(client, entry, receipt.blockNumber - BigInt(1))
   const events = parseEventLogs({ abi: RENEWER_V1_ABI, eventName: 'NameRenewed', logs: receipt.logs }).filter(
     (log) => isAddressEqual(log.address, registrar) && log.args.label === entry.label
   )
@@ -172,36 +210,16 @@ export function checkPayment(
     renewal.duration !== entry.duration ||
     renewal.newExpiry !== before.registryExpiry + entry.duration ||
     renewal.amount !== total ||
-    renewal.referrer !== referrer ||
+    renewal.referrer.toLowerCase() !== referrer().toLowerCase() ||
     !isAddressEqual(renewal.paymentToken, usdc)
   )
     throw new Error('Could not verify the renewal event.')
-  const transfers = parseEventLogs({ abi: erc20Abi, eventName: 'Transfer', logs: receipt.logs })
-  const paid = (from: Address, to: Address) =>
-    transfers.filter(
-      (log) =>
-        isAddressEqual(log.address, usdc) &&
-        isAddressEqual(log.args.from, from) &&
-        isAddressEqual(log.args.to, to) &&
-        log.args.value === total
-    ).length === 1
   if (
     v1
       ? !paid(executor, beneficiary)
       : !paid(executor, config.ensBulkRegistrar) || !paid(config.ensBulkRegistrar, beneficiary)
   )
     throw new Error('Could not verify the USDC renewal payment.')
-}
-
-export async function verifyRenewal(
-  client: Client,
-  order: RenewalOrder,
-  executor: Address,
-  receipt: TransactionReceipt
-) {
-  const { entry } = order
-  const before = await registration(client, entry, receipt.blockNumber - BigInt(1))
-  checkPayment(order, executor, receipt, before)
   const after = await registration(client, entry, receipt.blockNumber)
   if (
     (before.expiry !== BigInt(entry.currentExpiry) && before.registryExpiry !== BigInt(entry.currentExpiry)) ||

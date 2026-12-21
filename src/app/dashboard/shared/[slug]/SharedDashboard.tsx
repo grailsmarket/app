@@ -96,38 +96,30 @@ export default function SharedDashboard({ slug }: { slug: string }) {
 
   return (
     <main className='min-h-screen min-w-0'>
-      <header className='p-md @[40rem]/app:px-lg border-tertiary flex flex-col gap-1 border-b-2'>
-        <nav className='text-md flex min-h-7 items-center justify-between gap-1 @[26.25rem]/app:text-lg'>
-          <Browse />
-          <div className='flex items-center gap-2 @[40rem]/app:gap-4'>
-            {!isOwner && (
-              <PrimaryButton
-                className='px-md text-md @[40rem]/app:px-lg h-7 whitespace-nowrap @[40rem]/app:text-lg @[48rem]/app:h-7'
-                onClick={copy}
-                disabled={copying || isSigningIn}
-              >
-                <span className='@[40rem]/app:hidden' aria-hidden>
-                  {copying ? '…' : 'Copy'}
-                </span>
-                <span className='sr-only @[40rem]/app:not-sr-only'>
-                  {copying ? 'Copying…' : signedIn ? 'Copy to my dashboards' : 'Sign in to copy'}
-                </span>
-              </PrimaryButton>
-            )}
-            <Link className={navLink} href='/dashboard'>
-              My dashboards
-            </Link>
-          </div>
-        </nav>
-        <div className='flex min-w-0 items-center justify-between gap-2'>
+      <header className='p-md @[40rem]/app:px-lg border-tertiary flex items-center justify-between gap-3 border-b-2'>
+        <div className='flex min-w-0 flex-col gap-1'>
           <h1 className='font-sedan-sc truncate text-2xl leading-tight @[40rem]/app:text-3xl' title={data.name}>
             {data.name}
           </h1>
-          <div className='flex max-w-1/2 min-w-0 shrink-0 items-center gap-1 text-lg @[40rem]/app:gap-2'>
-            <span className='text-neutral'>by</span>
+          <div className='flex min-w-0 items-center gap-1 text-lg @[40rem]/app:gap-2'>
+            <span className='text-neutral'>By</span>
             <DashboardOwner address={data.owner.address} />
           </div>
         </div>
+        <nav className='text-md flex shrink-0 flex-col items-end gap-1 @[40rem]/app:flex-row @[40rem]/app:items-center @[40rem]/app:gap-4 @[40rem]/app:text-lg'>
+          <Link className={navLink} href='/dashboard'>
+            My dashboards
+          </Link>
+          {!isOwner && (
+            <PrimaryButton
+              className='px-md text-md @[40rem]/app:px-lg h-7 whitespace-nowrap @[40rem]/app:text-lg @[48rem]/app:h-7'
+              onClick={copy}
+              disabled={copying || isSigningIn}
+            >
+              {copying ? 'Copying…' : signedIn ? 'Copy to my dashboards' : 'Sign in to copy'}
+            </PrimaryButton>
+          )}
+        </nav>
       </header>
       {copyError && (
         <Notice tone='danger' className='m-4'>

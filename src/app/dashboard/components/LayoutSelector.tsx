@@ -179,32 +179,6 @@ const LayoutSelector = ({ sync, browseHref }: { sync: DashboardSync; browseHref:
         {status === 'saving' ? 'Saving…' : status === 'pending' ? 'Unsaved changes' : status === 'saved' ? 'Saved' : ''}
       </span>
       <div className='flex shrink-0 items-stretch'>
-        <DashboardViewLink
-          href={browseHref}
-          label='Community dashboards'
-          className='border-tertiary hover:bg-secondary text-primary text-md xs:px-2 flex items-center border-l-2 px-1.5 font-medium transition-colors md:px-3 md:text-lg'
-        >
-          <span>
-            Community<span className='hidden lg:inline'> dashboards</span>
-          </span>
-        </DashboardViewLink>
-        <button
-          type='button'
-          disabled={busy}
-          onClick={() => {
-            clearError()
-            setDialog('share')
-          }}
-          aria-label='Share dashboard'
-          title='Share dashboard'
-          className={cn(
-            'border-tertiary hover:bg-secondary xs:w-11 flex min-h-12 w-9 cursor-pointer items-center justify-center gap-2 border-l-2 transition-all md:w-auto md:px-4',
-            selected.isPublic && 'text-primary bg-primary-soft'
-          )}
-        >
-          <Image src={ShareIcon} alt='' width={16} height={16} />
-          <span className='hidden text-lg font-medium md:inline'>{selected.isPublic ? 'Published' : 'Share'}</span>
-        </button>
         <button
           type='button'
           disabled={busy}
@@ -231,6 +205,32 @@ const LayoutSelector = ({ sync, browseHref }: { sync: DashboardSync; browseHref:
         >
           <Trash className='h-4 w-4' />
         </button>
+        <button
+          type='button'
+          disabled={busy}
+          onClick={() => {
+            clearError()
+            setDialog('share')
+          }}
+          aria-label='Share dashboard'
+          title='Share dashboard'
+          className={cn(
+            'border-tertiary hover:bg-secondary xs:w-11 flex min-h-12 w-9 cursor-pointer items-center justify-center gap-2 border-l-2 transition-all md:w-auto md:px-4',
+            selected.isPublic && 'text-primary bg-primary-soft'
+          )}
+        >
+          <Image src={ShareIcon} alt='' width={16} height={16} />
+          <span className='hidden text-lg font-medium md:inline'>{selected.isPublic ? 'Published' : 'Share'}</span>
+        </button>
+        <DashboardViewLink
+          href={browseHref}
+          label='Explore dashboards'
+          className='border-tertiary hover:bg-secondary text-primary text-md xs:px-2 flex items-center border-l-2 px-1.5 font-medium transition-colors md:px-3 md:text-lg'
+        >
+          <span>
+            Explore<span className='hidden lg:inline'> dashboards</span>
+          </span>
+        </DashboardViewLink>
       </div>
       {dialog && (
         <LayoutDialog

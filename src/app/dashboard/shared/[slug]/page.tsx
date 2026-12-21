@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import SharedDashboard from './SharedDashboard'
 
 export const metadata: Metadata = {
-  title: 'Community dashboard',
+  title: 'Shared dashboard',
   description: 'View a published Grails dashboard or save your own copy.',
 }
 

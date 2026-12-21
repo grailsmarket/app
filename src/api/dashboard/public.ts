@@ -10,9 +10,9 @@ async function readPublic<T>(path: string, signedIn = false) {
     credentials: 'omit',
   })
   if (response.status === 404) throw new Error('This dashboard is private or no longer available.')
-  if (!response.ok) throw new Error('Could not load community dashboards.')
+  if (!response.ok) throw new Error('Could not load public dashboards.')
   const result = (await response.json()) as APIResponseType<T>
-  if (!result.success) throw new Error(result.error?.message ?? 'Could not load community dashboards.')
+  if (!result.success) throw new Error(result.error?.message ?? 'Could not load public dashboards.')
   return result.data
 }
 

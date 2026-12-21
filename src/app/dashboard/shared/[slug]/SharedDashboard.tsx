@@ -23,7 +23,7 @@ const navLink = 'text-primary font-semibold whitespace-nowrap hover:underline'
 
 const Browse = () => (
   <Link className={navLink} href={communityHref()}>
-    Community dashboards
+    Explore dashboards
   </Link>
 )
 

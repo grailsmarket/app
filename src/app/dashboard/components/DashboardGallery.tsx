@@ -21,7 +21,7 @@ const gridClassName =
 
 const GalleryLoading = () => (
   <div className={gridClassName} role='status'>
-    <span className='sr-only'>Loading community dashboards</span>
+    <span className='sr-only'>Loading public dashboards</span>
     {Array.from({ length: PAGE_SIZE }, (_, index) => (
       <div key={index} className='bg-secondary h-48 animate-pulse rounded-lg' />
     ))}
@@ -73,7 +73,7 @@ const DashboardCard = ({ dashboard }: { dashboard: PublicDashboardSummary }) => 
 const DashboardGallery = ({ page }: { page: number }) => (
   <main className='min-h-screen w-full'>
     <div className='border-tertiary px-md py-md @[40rem]/app:px-lg flex min-h-12 flex-wrap items-center justify-between gap-2 border-b-2 md:min-h-14'>
-      <h1 className='xs:text-xl text-lg font-bold @[40rem]/app:text-2xl'>Community dashboards</h1>
+      <h1 className='xs:text-xl text-lg font-bold @[40rem]/app:text-2xl'>Explore dashboards</h1>
       <DashboardViewLink
         href='/dashboard'
         label='My dashboards'
@@ -98,7 +98,7 @@ const GalleryResults = ({ page }: { page: number }) => {
   if (isError || !data) {
     return (
       <div className='p-xl flex flex-col items-center gap-3 text-center'>
-        <Notice tone='danger'>Could not load community dashboards.</Notice>
+        <Notice tone='danger'>Could not load public dashboards.</Notice>
         <PrimaryButton onClick={() => refetch()}>Try again</PrimaryButton>
       </div>
     )

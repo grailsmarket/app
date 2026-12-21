@@ -66,7 +66,7 @@ const More: React.FC<MoreProps> = ({ setDropdownOption, previousDropdownOption }
     },
     {
       title: 'Dashboard',
-      description: 'Create your own or browse community dashboards.',
+      description: 'Explore dashboards or create your own.',
       icon: <Image src={dashboardIcon} alt='' width={24} height={24} />,
       href: '/dashboard',
       onClick: () => setDropdownOption(null),

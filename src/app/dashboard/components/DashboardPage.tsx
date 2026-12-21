@@ -27,7 +27,7 @@ import { useNavbar } from '@/context/navbar'
 const BrowseLink = ({ href }: { href: string }) => (
   <DashboardViewLink
     href={href}
-    label='Browse community dashboards'
+    label='Explore dashboards'
     className='text-primary text-lg font-semibold hover:underline'
   />
 )

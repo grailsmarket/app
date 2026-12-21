@@ -26,7 +26,8 @@ interface TopListWidgetProps {
 const TopListWidget: React.FC<TopListWidgetProps> = ({ instanceId }) => {
   const dispatch = useAppDispatch()
   const config = useAppSelector((state) => selectAnalyticsListConfig(state, instanceId))
-  const { data, isLoading, isError } = useDashboardTopList(config)
+  const showSource = config?.type !== 'top-registrations'
+  const { data, isLoading, isError } = useDashboardTopList(showSource ? config : { ...config, source: 'all' })
   const [isPeriodOpen, setIsPeriodOpen] = useState(false)
   const [isSourceOpen, setIsSourceOpen] = useState(false)
 
@@ -70,7 +71,7 @@ const TopListWidget: React.FC<TopListWidgetProps> = ({ instanceId }) => {
       {/* Controls */}
       <div className='border-tertiary flex items-center border-b'>
         {/* Period dropdown */}
-        <div ref={periodDropdownRef} className='relative w-1/2'>
+        <div ref={periodDropdownRef} className={cn('relative', showSource ? 'w-1/2' : 'w-full')}>
           <button
             onClick={() => {
               setIsPeriodOpen(!isPeriodOpen)
@@ -98,38 +99,40 @@ const TopListWidget: React.FC<TopListWidgetProps> = ({ instanceId }) => {
         </div>
 
         {/* Source dropdown */}
-        <div ref={sourceDropdownRef} className='border-tertiary relative w-1/2 border-l-2'>
-          <button
-            onClick={() => {
-              setIsSourceOpen(!isSourceOpen)
-              setIsPeriodOpen(false)
-            }}
-            className='hover:bg-secondary flex h-10 w-full cursor-pointer items-center justify-between px-3 transition-colors'
-          >
-            <div className='flex items-center gap-2'>
-              {sourceIcon && <Image src={sourceIcon} alt={sourceLabel} width={20} height={20} />}
-              <p className='text-lg'>{sourceLabel}</p>
-            </div>
-            <ShortArrow className={cn('h-3 w-3 transition-transform', isSourceOpen ? 'rotate-0' : 'rotate-180')} />
-          </button>
-          {isSourceOpen && (
-            <div className='border-tertiary bg-background absolute top-11 left-0 z-10 flex max-h-36 w-full flex-col overflow-y-auto rounded-md border-2 shadow-lg'>
-              {SOURCE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => handleSourceChange(opt.value as AnalyticsSource)}
-                  className='hover:bg-secondary flex cursor-pointer items-center justify-between px-3 py-2 text-lg font-medium transition-colors'
-                >
-                  <div className='flex items-center gap-2'>
-                    {opt.icon && <Image src={opt.icon} alt={opt.label} width={20} height={20} />}
-                    <p>{opt.label}</p>
-                  </div>
-                  {config.source === opt.value && <Check className='text-primary h-4 w-4' />}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        {showSource && (
+          <div ref={sourceDropdownRef} className='border-tertiary relative w-1/2 border-l-2'>
+            <button
+              onClick={() => {
+                setIsSourceOpen(!isSourceOpen)
+                setIsPeriodOpen(false)
+              }}
+              className='hover:bg-secondary flex h-10 w-full cursor-pointer items-center justify-between px-3 transition-colors'
+            >
+              <div className='flex items-center gap-2'>
+                {sourceIcon && <Image src={sourceIcon} alt={sourceLabel} width={20} height={20} />}
+                <p className='text-lg'>{sourceLabel}</p>
+              </div>
+              <ShortArrow className={cn('h-3 w-3 transition-transform', isSourceOpen ? 'rotate-0' : 'rotate-180')} />
+            </button>
+            {isSourceOpen && (
+              <div className='border-tertiary bg-background absolute top-11 left-0 z-10 flex max-h-36 w-full flex-col overflow-y-auto rounded-md border-2 shadow-lg'>
+                {SOURCE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    onClick={() => handleSourceChange(opt.value as AnalyticsSource)}
+                    className='hover:bg-secondary flex cursor-pointer items-center justify-between px-3 py-2 text-lg font-medium transition-colors'
+                  >
+                    <div className='flex items-center gap-2'>
+                      {opt.icon && <Image src={opt.icon} alt={opt.label} width={20} height={20} />}
+                      <p>{opt.label}</p>
+                    </div>
+                    {config.source === opt.value && <Check className='text-primary h-4 w-4' />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Content */}

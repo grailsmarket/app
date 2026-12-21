@@ -11,6 +11,7 @@ import Card from '@/components/domains/grid/components/card'
 import LoadingCard from '@/components/domains/grid/components/loadingCard'
 import TableRow from '@/components/domains/table/components/TableRow'
 import SignInButton from '@/components/ui/buttons/signInButton'
+import PrimaryButton from '@/components/ui/buttons/primary'
 import DomainsWidgetFilters from './DomainsWidgetFilters'
 import { cn } from '@/utils/tailwind'
 import { useClickAway } from '@/hooks/useClickAway'
@@ -31,20 +32,23 @@ const getListColumns = (width: number): MarketplaceHeaderColumn[] => {
   return ['domain', 'price', 'last_sale', 'highest_offer', 'expires', 'actions']
 }
 
-const DomainsWidget = ({ instanceId }: { instanceId: string }) => {
+const DomainsWidget = ({ instanceId, shared }: { instanceId: string; shared: boolean }) => {
   const dispatch = useAppDispatch()
   const config = useAppSelector((state) => selectDomainsConfig(state, instanceId))
   const {
     domains,
     needsSearch,
     needsSignIn,
+    generate,
+    generating,
+    generationFailed,
     isLoading,
     isError,
     refetch,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-  } = useDashboardDomains(instanceId, config)
+  } = useDashboardDomains(instanceId, shared, config)
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const [containerWidth, setContainerWidth] = useState(0)
@@ -212,6 +216,17 @@ const DomainsWidget = ({ instanceId }: { instanceId: string }) => {
             <div className='text-neutral px-lg py-xl flex flex-col items-center gap-2 text-center text-lg'>
               Sign in to generate suggestions for this search.
               <SignInButton />
+            </div>
+          ) : generate ? (
+            <div className='text-neutral px-lg py-xl flex flex-col items-center gap-2 text-center text-lg'>
+              {generationFailed ? (
+                <p role='alert'>Could not generate suggestions. Try again.</p>
+              ) : (
+                <p>No cached results. Generate suggestions using your account.</p>
+              )}
+              <PrimaryButton disabled={generating} onClick={generate}>
+                {generating ? 'Generating…' : 'Generate suggestions'}
+              </PrimaryButton>
             </div>
           ) : (
             isError && (

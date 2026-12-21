@@ -7,18 +7,20 @@ export const metadataSiteName = 'Grails Market'
 export const metadataDescription = 'Your ENS Market. Find, sell, buy, and manage your ENS names on Grails Market.'
 export const metadataThemeColor = '#ffdfc0'
 
+// Icon links are rendered directly by Next.js. Keep them on the current
+// deployment while retaining the canonical metadata base for social links.
 export const sharedMetadataIcons: Metadata['icons'] = [
   {
     rel: 'icon',
-    url: 'https://grails.app/favicon.ico',
+    url: '/favicon.ico',
   },
   {
     rel: 'apple-touch-icon',
-    url: 'https://grails.app/apple-touch-icon.png',
+    url: '/apple-touch-icon.png',
   },
   {
     rel: 'android-chrome',
-    url: 'https://grails.app/android-chrome-192x192.png',
+    url: '/android-chrome-192x192.png',
   },
 ]
 
@@ -94,7 +96,7 @@ export const sharedMetadata: Metadata = {
     capable: true,
     title: metadataTitle,
     statusBarStyle: 'black-translucent',
-    startupImage: 'https://grails.app/apple-touch-icon.png',
+    startupImage: '/apple-touch-icon.png',
   },
   formatDetection: {
     telephone: false,

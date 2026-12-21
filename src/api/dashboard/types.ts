@@ -6,6 +6,7 @@ export type DashboardSettings = Omit<DashboardPayload, keyof DashboardContent>
 
 export type DashboardLayoutResponse = DashboardPayload & {
   id: number
+  revision: number
   position: number
   isPublic: boolean
   publicSlug: string | null
@@ -17,6 +18,12 @@ export type DashboardLayoutResponse = DashboardPayload & {
 }
 
 export type DashboardPatch = Partial<DashboardPayload> & { position?: number; isPublic?: boolean }
+
+export class DashboardRevisionConflict extends Error {
+  constructor() {
+    super('This dashboard changed in another session.')
+  }
+}
 
 export type PublicDashboardSummary = {
   name: string

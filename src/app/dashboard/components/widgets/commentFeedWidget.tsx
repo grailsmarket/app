@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { truncateAddress } from 'ethereum-identity-kit'
 import { isAddress } from 'viem'
@@ -15,23 +15,34 @@ import { useAppDispatch, useAppSelector } from '@/state/hooks'
 import { updateComponentConfig } from '@/state/reducers/dashboard'
 import { selectDashboardComponent } from '@/state/reducers/dashboard/selectors'
 import { getMetadataAssetUrl } from '@/utils/web3/ens'
+import { commentAuthorLookup, resolvedCommentAuthor } from './widgetSettings'
 
 const CommentFeedWidget = ({ instanceId }: { instanceId: string }) => {
   const dispatch = useAppDispatch()
   const component = useAppSelector((state) => selectDashboardComponent(state, instanceId))
   const config = component?.type === 'comment-feed' ? component : undefined
-  const { authorInput = '', selectedClubs = [] } = config ?? {}
+  const { authorInput: savedAuthor = '', selectedClubs = [] } = config ?? {}
+  const [draft, setDraft] = useState<string | null>(null)
+  const authorInput = draft ?? savedAuthor
+  const lookup = commentAuthorLookup(authorInput)
   const { userAddress, authStatus } = useUserContext()
   const compact = (useAppContainerWidth() ?? 0) < 640
   const sentinelRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const { ownerAddress, ownerEnsName, oppositeIdentifier, ownerError, debouncedOwnerInput, lookupComplete } =
-    useOwnerAddressLookup(authorInput)
-  const author = isAddress(authorInput.trim()) ? authorInput.trim() : ownerAddress
-  const resolving = !!authorInput.trim() && (!author || debouncedOwnerInput !== authorInput.trim())
+    useOwnerAddressLookup(lookup ?? '')
+  const author = resolvedCommentAuthor(lookup, debouncedOwnerInput, ownerAddress)
+  const resolving = lookup !== '' && !author
+  const invalid = lookup === null || (resolving && debouncedOwnerInput === lookup && lookupComplete)
+
+  useEffect(() => {
+    if (draft === null || lookup === null || resolving) return
+    if (lookup !== savedAuthor) dispatch(updateComponentConfig({ id: instanceId, patch: { authorInput: lookup } }))
+    setDraft(null)
+  }, [dispatch, draft, instanceId, lookup, resolving, savedAuthor])
 
   const { data, isLoading, isError, isFetchingNextPage, hasNextPage, fetchNextPage } = useCommentFeed({
-    author: authorInput.trim() ? author : undefined,
+    author,
     clubs: selectedClubs,
     authStatus,
     userAddress,
@@ -71,14 +82,13 @@ const CommentFeedWidget = ({ instanceId }: { instanceId: string }) => {
         <input
           maxLength={4096}
           value={authorInput}
-          onChange={(event) =>
-            dispatch(updateComponentConfig({ id: instanceId, patch: { authorInput: event.target.value } }))
-          }
+          onChange={(event) => setDraft(event.target.value)}
+          aria-invalid={invalid}
           aria-label='Filter commenter by ENS or address'
           placeholder='Filter commenter by ENS or address'
           className='border-tertiary placeholder:text-neutral focus:border-foreground/50 h-10 w-full min-w-0 rounded-sm border-2 bg-transparent px-3 text-sm font-medium outline-none @[40rem]/app:text-base'
         />
-        {oppositeIdentifier && !resolving && (
+        {oppositeIdentifier && author && debouncedOwnerInput === lookup && (
           <div className='flex shrink-0 items-center gap-1.5 text-sm'>
             {ownerEnsName && (
               <Image
@@ -97,9 +107,11 @@ const CommentFeedWidget = ({ instanceId }: { instanceId: string }) => {
       </div>
       <div ref={scrollRef} className='min-h-0 flex-1 overflow-y-auto'>
         <div className='mx-auto flex max-w-5xl flex-col gap-2 p-2 @[40rem]/app:gap-3 @[40rem]/app:p-4'>
-          {resolving && debouncedOwnerInput === authorInput.trim() && lookupComplete ? (
+          {invalid ? (
             <p role='alert' className='p-3 text-center text-red-400'>
-              {ownerError || 'Could not resolve this commenter.'}
+              {lookup === null
+                ? 'Enter a complete ENS name or address.'
+                : ownerError || 'Could not resolve this commenter.'}
             </p>
           ) : isLoading || resolving ? (
             <FeedLoading />

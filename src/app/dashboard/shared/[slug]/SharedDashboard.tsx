@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useAccount } from 'wagmi'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -24,22 +25,34 @@ const Browse = () => (
 )
 
 export default function SharedDashboard({ slug }: { slug: string }) {
-  const { userAddress, authStatus, handleSignIn, isSigningIn } = useUserContext()
+  const { userAddress, authStatus, authStatusIsLoading, handleSignIn, isSigningIn } = useUserContext()
+  const { isConnecting, isReconnecting } = useAccount()
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    // The parent WagmiProvider starts reconnecting after child effects and
+    // cookie hydration. Its initial disconnected render is not a guest visit.
+    const timer = setTimeout(() => setMounted(true), 0)
+    return () => clearTimeout(timer)
+  }, [])
+  const ready =
+    mounted && !isConnecting && !isReconnecting && (!userAddress || (!authStatusIsLoading && authStatus !== 'loading'))
+  const signedIn = !!userAddress && authStatus === 'authenticated'
   const { openConnectModal } = useConnectModal()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [copying, setCopying] = useState(false)
   const [copyError, setCopyError] = useState('')
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['public-dashboard', slug],
-    queryFn: () => getPublicDashboard(slug),
+    queryKey: ['public-dashboard', slug, signedIn ? userAddress : null],
+    queryFn: () => getPublicDashboard(slug, signedIn),
+    enabled: ready,
     retry: false,
     staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: false,
   })
 
-  if (isLoading)
+  if (!ready || isLoading)
     return (
       <main
         className='flex min-h-[calc(100dvh-var(--vertical-padding-dashboard-mobile))] items-center justify-center md:min-h-[calc(100dvh-var(--vertical-padding-dashboard-desktop))]'
@@ -59,7 +72,6 @@ export default function SharedDashboard({ slug }: { slug: string }) {
       </main>
     )
 
-  const signedIn = userAddress && authStatus === 'authenticated'
   const isOwner = signedIn && userAddress.toLowerCase() === data.owner.address.toLowerCase()
 
   const copy = async () => {

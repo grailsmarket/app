@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { configureStore } from '@reduxjs/toolkit'
 import { createProfileWidgetStore } from '../../context/ProfileWidgetProvider'
 import { resolveLookup } from './resolveLookup'
+import { activityEventTypes, commentAuthorLookup, resolvedCommentAuthor } from './widgetSettings'
 import { PROFILE_TABS } from '@/constants/domains/portfolio/tabs'
 import reducer from '@/state/reducers'
 import { changeTab, setUserId } from '@/state/reducers/portfolio/profile'
@@ -45,4 +46,25 @@ test('dashboard lookups normalize shorthand and validate identifiers supplied in
   assert.equal(resolveLookup('example/test.eth'), null)
   assert.equal(resolveLookup('..'), null)
   assert.equal(resolveLookup(''), null)
+})
+
+test('legacy registration and mint filters share one event for history and live updates', () => {
+  assert.deepEqual(activityEventTypes(['registration']), ['mint'])
+  assert.deepEqual(activityEventTypes(['sold', 'registration', 'mint', 'renewal']), ['sold', 'mint', 'renewal'])
+  assert.deepEqual(activityEventTypes([]), [])
+})
+
+test('comment filters accept clears, complete addresses and only the current resolved ENS name', () => {
+  const address = '0xAbCd111111111111111111111111111111111111'
+  assert.equal(commentAuthorLookup('   '), '')
+  assert.equal(resolvedCommentAuthor(commentAuthorLookup(address), ''), address.toLowerCase())
+  for (const draft of ['0x1234', 'alice', 'alice.', 'alice..eth', 'a/b.eth', '../other']) {
+    assert.equal(commentAuthorLookup(draft), null)
+    assert.equal(resolvedCommentAuthor(commentAuthorLookup(draft), 'alice.eth', address), undefined)
+  }
+  const name = commentAuthorLookup(' Bob.eth ')
+  assert.equal(name, 'bob.eth')
+  assert.equal(resolvedCommentAuthor(name, 'alice.eth', address), undefined)
+  assert.equal(resolvedCommentAuthor(name, 'bob.eth'), undefined)
+  assert.equal(resolvedCommentAuthor(name, 'bob.eth', address), address)
 })

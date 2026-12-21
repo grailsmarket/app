@@ -289,6 +289,7 @@ export const fetchDomains = async ({
     const res = await fetchFunction(`${API_URL}/${endpoint}?${paramString}`, {
       method: 'GET',
       mode: 'cors',
+      ...(relatedSearch && !isAuthenticated && { credentials: 'omit' }),
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',

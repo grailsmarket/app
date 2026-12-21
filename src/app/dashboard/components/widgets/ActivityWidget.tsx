@@ -16,6 +16,7 @@ import type { ActivityColumnType } from '@/types/domains'
 import { Check, ShortArrow } from 'ethereum-identity-kit'
 import { useClickAway } from '@/hooks/useClickAway'
 import ActivityRow from '@/components/activity/components/activityRow'
+import { activityEventTypes } from './widgetSettings'
 
 const EVENT_TYPE_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -25,7 +26,6 @@ const EVENT_TYPE_OPTIONS = [
   { value: 'mint', label: 'Mint' },
   { value: 'offer_made', label: 'Offer' },
   { value: 'offer_accepted', label: 'Accepted' },
-  { value: 'registration', label: 'Register' },
   { value: 'renewal', label: 'Renewal' },
   { value: 'migrated', label: 'Migration' },
 ]
@@ -40,7 +40,8 @@ interface ActivityWidgetProps {
 
 const ActivityWidget: React.FC<ActivityWidgetProps> = ({ instanceId }) => {
   const dispatch = useAppDispatch()
-  const config = useAppSelector((state) => selectActivityConfig(state, instanceId))
+  const saved = useAppSelector((state) => selectActivityConfig(state, instanceId))
+  const config = useMemo(() => saved && { ...saved, eventTypes: activityEventTypes(saved.eventTypes) }, [saved])
   const { events: liveEvents, isConnected } = useDashboardActivity(config)
   const { categories } = useCategories()
   const scrollRef = useRef<HTMLDivElement>(null)

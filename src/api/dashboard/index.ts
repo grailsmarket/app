@@ -2,7 +2,12 @@ import { API_URL } from '@/constants/api'
 import type { APIResponseType } from '@/types/api'
 import { authFetch } from '../authFetch'
 import { checkAuthentication } from '../siwe/checkAuthentication'
-import type { DashboardLayoutResponse, DashboardPayload, DashboardPatch } from './types'
+import {
+  DashboardRevisionConflict,
+  type DashboardLayoutResponse,
+  type DashboardPayload,
+  type DashboardPatch,
+} from './types'
 
 const endpoint = `${API_URL}/dashboard-layouts`
 const sessionCookie = () =>
@@ -31,6 +36,7 @@ export async function openDashboardSession(owner: string) {
       keepalive: method === 'PUT' && !!body && new Blob([body]).size < 64000,
     })
     const result = (await response.json()) as APIResponseType<T>
+    if (response.status === 409 && result.error?.code === 'REVISION_CONFLICT') throw new DashboardRevisionConflict()
     if (!response.ok || !result.success || !result.data) {
       throw new Error(result.error?.message || 'Dashboard request failed. Please try again.')
     }
@@ -40,7 +46,11 @@ export async function openDashboardSession(owner: string) {
   return {
     list: async () => (await request<{ layouts: DashboardLayoutResponse[] }>('GET')).layouts,
     create: (payload: DashboardPayload) => request<DashboardLayoutResponse>('POST', undefined, payload),
-    update: (id: number, patch: DashboardPatch) => request<DashboardLayoutResponse>('PUT', id, patch),
+    update: (id: number, patch: DashboardPatch & { expectedRevision: number }) => {
+      if (!Number.isSafeInteger(patch.expectedRevision) || patch.expectedRevision < 1)
+        throw new Error('Dashboard version unavailable. Reload before saving.')
+      return request<DashboardLayoutResponse>('PUT', id, patch)
+    },
     fork: (slug: string) => request<DashboardLayoutResponse>('POST', `public/${encodeURIComponent(slug)}/fork`),
     remove: (id: number) => request<{ message: string }>('DELETE', id),
   }

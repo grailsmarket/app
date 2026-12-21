@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { openDashboardSession, type DashboardSession } from '@/api/dashboard'
-import type { DashboardLayoutResponse, DashboardSettings } from '@/api/dashboard/types'
+import { DashboardRevisionConflict, type DashboardLayoutResponse, type DashboardSettings } from '@/api/dashboard/types'
 import { useAppSelector, useAppStore } from '@/state/hooks'
 import { hydrateFromServer, resetDashboard } from '@/state/reducers/dashboard'
 import { createAutoSave, dashboardContent, readPreference, writePreference, type SaveStatus } from './dashboardAutoSave'
@@ -26,6 +26,7 @@ export const useDashboardSync = (owner: string) => {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [status, setStatus] = useState<SaveStatus>('saved')
+  const [latest, setLatest] = useState<DashboardLayoutResponse[] | null>(null)
   const editor = useRef<Editor | null>(null)
   const locked = useRef(false)
 
@@ -45,6 +46,7 @@ export const useDashboardSync = (owner: string) => {
       function select(layout?: DashboardLayoutResponse) {
         unsubscribe?.()
         setStatus('saved')
+        setLatest(null)
         writePreference(activeKey, layout?.id ?? null)
         if (!layout) {
           store.dispatch(resetDashboard())
@@ -57,14 +59,7 @@ export const useDashboardSync = (owner: string) => {
           layout,
           api,
           (updated) => {
-            if (!disposed)
-              setLayouts((all) =>
-                all.map((item) =>
-                  item.id === updated.id
-                    ? { ...item, ...dashboardContent(updated), updatedAt: updated.updatedAt }
-                    : item
-                )
-              )
+            if (!disposed) setLayouts((all) => all.map((item) => (item.id === updated.id ? updated : item)))
             if (updated.isPublic) void queryClient.invalidateQueries({ queryKey: ['public-dashboards'] })
           },
           (next) => {
@@ -126,6 +121,25 @@ export const useDashboardSync = (owner: string) => {
     }
   }, [owner, store, attempt, queryClient])
 
+  // Keep the stale editor frozen. Fetch current visibility separately so a
+  // refreshed revision can never be attached to a draft from another version.
+  useEffect(() => {
+    const current = editor.current
+    if (status !== 'conflict' || !current) return
+    let active = true
+    void current.api.list().then(
+      (items) => {
+        if (active) setLatest(items)
+      },
+      (err) => {
+        if (active) setError(getError(err))
+      }
+    )
+    return () => {
+      active = false
+    }
+  }, [status])
+
   // Serialize tab operations with autosaves. Failed saves leave the active editor
   // intact so the user can retry without losing the last few seconds of work.
   const run = async (action: (current: Editor) => Promise<void> | void, flushFirst = true) => {
@@ -140,7 +154,7 @@ export const useDashboardSync = (owner: string) => {
       await action(current)
       return true
     } catch (err) {
-      setError(getError(err))
+      if (!(err instanceof DashboardRevisionConflict)) setError(getError(err))
       return false
     } finally {
       locked.current = false
@@ -165,9 +179,8 @@ export const useDashboardSync = (owner: string) => {
 
   const saveLayout = (settings: DashboardSettings) =>
     run(async (current) => {
-      if (selectedLayoutId == null) return
-      const updated = await current.api.update(selectedLayoutId, settings)
-      if (updated.isPublic) void queryClient.invalidateQueries({ queryKey: ['public-dashboards'] })
+      if (!current.save) return
+      const updated = await current.save.update(settings)
       if (editor.current !== current) return
       setLayouts((all) =>
         all.map((item) => (item.id === updated.id ? updated : updated.isDefault ? { ...item, isDefault: false } : item))
@@ -177,16 +190,31 @@ export const useDashboardSync = (owner: string) => {
 
   const setPublished = (isPublic: boolean) =>
     run(async (current) => {
-      if (selectedLayoutId == null) return
-      const updated = await current.api.update(selectedLayoutId, { isPublic })
-      void queryClient.invalidateQueries({ queryKey: ['public-dashboards'] })
-      if (editor.current !== current) return
-      setLayouts((all) => all.map((item) => (item.id === updated.id ? updated : item)))
+      if (!current.save) return
+      await current.save.update({ isPublic })
+      if (!isPublic) void queryClient.invalidateQueries({ queryKey: ['public-dashboards'] })
     }, isPublic) // Always allow unpublishing, even with an invalid pending edit.
 
   const reorder = (id: number, position: number) =>
     run(async (current) => {
-      const updated = await current.api.update(id, { position })
+      const target = layouts.find((layout) => layout.id === id)
+      if (!target || !current.save) return
+      let updated: DashboardLayoutResponse
+      if (selectedLayoutId === id) updated = await current.save.update({ position })
+      else {
+        try {
+          updated = await current.api.update(id, { position, expectedRevision: target.revision })
+        } catch (err) {
+          if (!(err instanceof DashboardRevisionConflict)) throw err
+          // An inactive tab changed elsewhere. The active editor already
+          // flushed, so refresh the order without replaying the move.
+          if (editor.current === current) {
+            setAttempt((n) => n + 1)
+            setError('Another session changed this dashboard. Tab order has been refreshed.')
+          }
+          return
+        }
+      }
       if (editor.current !== current) return
       setLayouts((all) => {
         const next = all.filter((item) => item.id !== id)
@@ -194,6 +222,30 @@ export const useDashboardSync = (owner: string) => {
         return next.map((item, index) => ({ ...item, position: index }))
       })
     })
+
+  const resolveConflict = (keepCopy: boolean) =>
+    run(async (current) => {
+      if (status !== 'conflict' || !current.save) return
+      const all = await current.api.list()
+      if (editor.current !== current) return
+      setLatest(all)
+      const draft = current.save.getDraft()
+      let selected = all.find((item) => item.id === selectedLayoutId) ?? all[0]
+      if (keepCopy && draft) {
+        const names = new Set(all.map((layout) => layout.name))
+        let name = ''
+        for (let i = 1; !name || names.has(name); i++) {
+          const suffix = i === 1 ? ' (recovered)' : ` (recovered ${i})`
+          name = draft.name.slice(0, 100 - suffix.length).replace(/[\uD800-\uDBFF]$/, '') + suffix
+        }
+        selected = await current.api.create({ ...draft, name, isDefault: false })
+        if (editor.current !== current) return
+        all.push(selected)
+      }
+      current.save.discard()
+      setLayouts(all)
+      current.select(selected)
+    }, false)
 
   const removeLayout = () =>
     run(async (current) => {
@@ -216,6 +268,9 @@ export const useDashboardSync = (owner: string) => {
     busy,
     error,
     status,
+    latest,
+    draft: status === 'conflict' ? editor.current?.save?.getDraft() : undefined,
+    resolveConflict,
     loadLayout: (layout: DashboardLayoutResponse) => run((current) => current.select(layout)),
     createNewLayout,
     saveLayout,

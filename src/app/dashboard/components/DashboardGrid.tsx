@@ -41,11 +41,11 @@ import RecentRegistrationsWidget from './widgets/RecentRegistrationsWidget'
 import TwitterFeedWidget from './widgets/TwitterFeedWidget'
 import CommentFeedWidget from '@/app/dashboard/components/widgets/commentFeedWidget'
 
-const renderWidget = (id: string, type: DashboardComponentType) => {
+const renderWidget = (id: string, type: DashboardComponentType, readOnly: boolean) => {
   switch (type) {
     case 'domains':
     case 'ai-search':
-      return <DomainsWidget instanceId={id} />
+      return <DomainsWidget instanceId={id} shared={readOnly} />
     case 'top-sales':
     case 'top-offers':
     case 'top-registrations':
@@ -172,7 +172,7 @@ const DashboardGrid = ({ readOnly = false }: { readOnly?: boolean }) => {
                   readOnly={readOnly}
                   onAdjust={(key, resize) => commitLayout(adjustWidget(layout, cols, id, key, resize))}
                 >
-                  {renderWidget(id, type)}
+                  {renderWidget(id, type, readOnly)}
                 </DashboardComponentWrapper>
               </div>
             )

@@ -1,10 +1,17 @@
-import type { DashboardContent, DashboardLayoutResponse } from '@/api/dashboard/types'
+import { hashKey } from '@tanstack/react-query'
+import {
+  DashboardRevisionConflict,
+  type DashboardContent,
+  type DashboardLayoutResponse,
+  type DashboardPatch,
+  type DashboardPayload,
+} from '@/api/dashboard/types'
 import type { DashboardSession } from '@/api/dashboard'
 import type { DashboardState } from '@/state/reducers/dashboard/types'
 
 export const AUTO_SAVE_DEBOUNCE_MS = 3000
 
-export type SaveStatus = 'saved' | 'pending' | 'saving' | 'error'
+export type SaveStatus = 'saved' | 'pending' | 'saving' | 'error' | 'conflict'
 
 export const dashboardContent = ({
   layouts,
@@ -45,42 +52,96 @@ export function createAutoSave(
   onStatus: (status: SaveStatus) => void
 ) {
   const key = `dashboard:${owner}:pending:${layout.id}`
-  const recovered = readPreference<DashboardContent | null>(key, null, true)
+  type Draft = { revision: number; payload: DashboardPayload }
+  const stored = readPreference<Draft | DashboardContent | null>(key, null, true)
+  let baseline = layout
   let pending: DashboardContent | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
   let saving: Promise<void> | undefined
+  let updating: Promise<DashboardLayoutResponse> | undefined
 
-  function enqueue(content: DashboardContent) {
-    pending = content
-    writePreference(key, content, true)
-    onStatus('pending')
+  // Recovery never carries publishing flags, the default flag or tab position.
+  function privateCopy(content: DashboardContent, settings: DashboardPatch = {}): DashboardPayload {
+    return {
+      ...dashboardContent(content),
+      name: settings.name ?? baseline.name,
+      colOverride: 'colOverride' in settings ? (settings.colOverride ?? null) : baseline.colOverride,
+      isDefault: false,
+    }
+  }
+
+  // A pagehide PUT can reach the server after the browser stops listening.
+  // Ignore a matching snapshot even when Postgres has reordered JSON keys.
+  // Pre-versioning drafts have unknown provenance and require manual recovery.
+  let draft = stored && ('payload' in stored ? stored : { revision: 0, payload: privateCopy(stored) })
+  if (draft && hashKey([draft.payload]) === hashKey([privateCopy(layout)])) {
+    writePreference(key, null, true)
+    draft = null
+  }
+  let conflicted = !!draft && draft.revision !== baseline.revision
+  if (conflicted) onStatus('conflict')
+
+  function remember(next: Draft | null) {
+    // A previous editor can finish a keepalive request after a remount.
+    // Leave drafts written by the new editor alone.
+    if (JSON.stringify(readPreference(key, null, true)) === JSON.stringify(draft)) {
+      writePreference(key, next, true)
+    }
+    draft = next
+  }
+
+  function schedule() {
     clearTimeout(timer)
     timer = setTimeout(() => void flush().catch(() => {}), AUTO_SAVE_DEBOUNCE_MS)
   }
 
-  async function savePending() {
-    // Never let an earlier response win over newer changes made in flight.
-    while (pending) {
-      const current = pending
-      onStatus('saving')
-      const updated = await api.update(layout.id, current)
-      if (current === pending) {
-        pending = null
-        if (JSON.stringify(readPreference(key, null, true)) === JSON.stringify(current)) {
-          writePreference(key, null, true)
+  function enqueue(content: DashboardContent) {
+    if (conflicted) return
+    pending = content
+    draft = { revision: baseline.revision, payload: privateCopy(content) }
+    writePreference(key, draft, true)
+    onStatus('pending')
+    schedule()
+  }
+
+  async function commit(patch: DashboardPatch) {
+    if (conflicted) throw new DashboardRevisionConflict()
+    try {
+      const updated = await api.update(layout.id, { ...patch, expectedRevision: baseline.revision })
+      baseline = updated
+      if (pending === patch) pending = null
+      if (draft) remember(pending ? { ...draft, revision: updated.revision } : null)
+      onSaved(updated)
+      return updated
+    } catch (error) {
+      if (error instanceof DashboardRevisionConflict) {
+        clearTimeout(timer)
+        conflicted = true
+        if (patch.name !== undefined) {
+          remember({ revision: baseline.revision, payload: privateCopy(pending ?? baseline, patch) })
         }
-        onSaved(updated)
-        onStatus('saved')
+        onStatus('conflict')
       }
+      throw error
     }
   }
 
-  function flush() {
+  async function savePending() {
+    while (pending && !updating) {
+      onStatus('saving')
+      await commit(pending)
+      if (!pending) onStatus('saved')
+    }
+  }
+
+  function flush(): Promise<void> {
     clearTimeout(timer)
+    if (conflicted) return Promise.reject(new DashboardRevisionConflict())
+    if (updating) return updating.then(flush)
     if (!saving && pending) {
       saving = savePending()
         .catch((error) => {
-          onStatus('error')
+          if (!conflicted) onStatus('error')
           throw error
         })
         .finally(() => {
@@ -90,5 +151,33 @@ export function createAutoSave(
     return saving ?? Promise.resolve()
   }
 
-  return { recovered, enqueue, flush }
+  // Metadata edits share the exact same version as content saves. Unpublishing
+  // may bypass invalid pending edits, but must wait for an in-flight write.
+  function update(patch: DashboardPatch) {
+    clearTimeout(timer)
+    updating = (saving ?? Promise.resolve())
+      .catch((error) => {
+        if (patch.isPublic !== false) throw error
+      })
+      .then(() => commit(patch))
+      .finally(() => {
+        updating = undefined
+        if (pending && !conflicted) schedule()
+      })
+    return updating
+  }
+
+  return {
+    recovered: draft && !conflicted ? dashboardContent(draft.payload) : null,
+    getDraft: () => draft?.payload,
+    discard: () => {
+      clearTimeout(timer)
+      pending = null
+      writePreference(key, null, true)
+      draft = null
+    },
+    enqueue,
+    flush,
+    update,
+  }
 }

@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { configureStore } from '@reduxjs/toolkit'
 import type { DashboardLayoutResponse, DashboardPatch, PublicDashboard } from '@/api/dashboard/types'
+import { DashboardRevisionConflict } from '@/api/dashboard/types'
 import reducer from '@/state/reducers'
 import dashboard, { addComponent, hydrateFromServer, updateComponentConfig } from '@/state/reducers/dashboard'
 import { WIDGET_LABELS, type DashboardComponentType } from '@/state/reducers/dashboard/types'
@@ -12,6 +13,7 @@ const initial = dashboard(undefined, addComponent({ type: 'twitter-feed' }))
 const layout: DashboardLayoutResponse = {
   ...dashboardContent(initial),
   id: 8,
+  revision: 1,
   name: 'Research',
   position: 0,
   colOverride: null,
@@ -50,7 +52,8 @@ test('autosave coalesces edits and serializes changes arriving during a save', a
         assert.equal(id, layout.id)
         calls.push(patch)
         await deferred
-        return { ...layout, ...patch }
+        const { expectedRevision, ...fields } = patch
+        return { ...layout, ...fields, revision: expectedRevision + 1 }
       },
     },
     (item) => saved.push(item),
@@ -63,12 +66,125 @@ test('autosave coalesces edits and serializes changes arriving during a save', a
   const first = save.flush()
   save.enqueue(content('c'))
   const second = save.flush()
-  assert.deepEqual(calls, [content('b')])
+  assert.deepEqual(calls, [{ ...content('b'), expectedRevision: 1 }])
   resume()
   await Promise.all([first, second])
-  assert.deepEqual(calls, [content('b'), content('c')])
-  assert.deepEqual(saved, [{ ...layout, ...content('c') }])
-  assert.deepEqual(Object.keys(calls[0]).sort(), ['components', 'layouts', 'nextId'])
+  assert.deepEqual(calls, [
+    { ...content('b'), expectedRevision: 1 },
+    { ...content('c'), expectedRevision: 2 },
+  ])
+  assert.deepEqual(saved, [
+    { ...layout, ...content('b'), revision: 2 },
+    { ...layout, ...content('c'), revision: 3 },
+  ])
+})
+
+test('publication, ordering, unpublishing and content share one server revision', async () => {
+  let server = layout
+  const calls: DashboardPatch[] = []
+  const save = createAutoSave(
+    'alice',
+    layout,
+    {
+      update: async (_, { expectedRevision, ...fields }) => {
+        assert.equal(expectedRevision, server.revision)
+        calls.push(fields)
+        server = { ...server, ...fields, revision: expectedRevision + 1 }
+        return server
+      },
+    },
+    () => {},
+    () => {}
+  )
+  await save.update({ isPublic: true })
+  await save.update({ position: 2 })
+  save.enqueue(content('public'))
+  const inFlight = save.flush()
+  save.enqueue(content('private'))
+  await save.update({ isPublic: false })
+  await inFlight
+  await save.flush()
+  assert.deepEqual(calls, [
+    { isPublic: true },
+    { position: 2 },
+    content('public'),
+    { isPublic: false },
+    content('private'),
+  ])
+  assert.equal(server.revision, 6)
+})
+
+test('a stale private tab cannot publish edits or retry over a newer version, even after reload', async () => {
+  const items = new Map<string, string>()
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage')
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => items.get(key),
+      setItem: (key: string, value: string) => items.set(key, value),
+      removeItem: (key: string) => items.delete(key),
+    },
+  })
+  try {
+    let attempts = 0
+    const statuses: string[] = []
+    const make = (current: DashboardLayoutResponse) =>
+      createAutoSave(
+        'alice',
+        current,
+        {
+          update: async (_, patch) => {
+            attempts++
+            assert.equal(patch.expectedRevision, 1)
+            throw new DashboardRevisionConflict()
+          },
+        },
+        () => assert.fail('Unexpected save'),
+        (status) => statuses.push(status)
+      )
+    const stale = make(layout)
+    stale.enqueue(content('private'))
+    await assert.rejects(stale.flush(), DashboardRevisionConflict)
+    assert.equal(statuses.at(-1), 'conflict')
+    stale.enqueue(content('ignored'))
+    await assert.rejects(stale.flush(), DashboardRevisionConflict)
+    await assert.rejects(stale.update({ isPublic: true }), DashboardRevisionConflict)
+    const published = { ...layout, isPublic: true, revision: 2, ...content('published') }
+    const reloaded = make(published)
+    assert.equal(reloaded.recovered, null)
+    assert.deepEqual(reloaded.getDraft(), {
+      ...content('private'),
+      name: layout.name,
+      colOverride: null,
+      isDefault: false,
+    })
+    await assert.rejects(reloaded.flush(), DashboardRevisionConflict)
+    assert.equal(attempts, 1)
+    reloaded.discard()
+    assert.equal(make(published).getDraft(), undefined)
+
+    // Unknown versions from the previous client must not rebase either.
+    items.set('dashboard:alice:pending:8', JSON.stringify(content('legacy')))
+    const legacy = make(published)
+    assert.equal(legacy.recovered, null)
+    assert.deepEqual(legacy.getDraft()?.components, content('legacy').components)
+    legacy.discard()
+    // A successful keepalive write can complete after the old page unloads.
+    items.set(
+      'dashboard:alice:pending:8',
+      JSON.stringify({
+        revision: 1,
+        payload: { ...content('published'), name: layout.name, colOverride: null, isDefault: false },
+      })
+    )
+    assert.equal(make(published).getDraft(), undefined)
+    assert.equal(items.size, 0)
+    await assert.rejects(make(layout).update({ name: 'Renamed' }), DashboardRevisionConflict)
+    assert.equal(make(published).getDraft()?.name, 'Renamed')
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'sessionStorage', original)
+    else Reflect.deleteProperty(globalThis, 'sessionStorage')
+  }
 })
 
 test('failed edits survive a reload only for their account and layout, then clear on retry', async () => {

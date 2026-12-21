@@ -12,8 +12,10 @@ import DashboardGrid from './DashboardGrid'
 import DashboardSidebar from './DashboardSidebar'
 import LayoutSelector from './LayoutSelector'
 import { DashboardActivityProvider } from '../context/DashboardActivityProvider'
-import { useDashboardSync } from '../hooks/useDashboardSync'
+import { useDashboardSync, type DashboardSync } from '../hooks/useDashboardSync'
 import PrimaryButton from '@/components/ui/buttons/primary'
+import Notice from '@/components/ui/modal/notice'
+import { MAX_DASHBOARDS } from '@/state/reducers/dashboard/types'
 import Plus from 'public/icons/plus.svg'
 import { cn } from '@/utils/tailwind'
 import { useNavbar } from '@/context/navbar'
@@ -33,6 +35,65 @@ const Loading = () => (
     <LoadingSpinner size='h-10 w-10' />
   </main>
 )
+
+const DashboardConflict = ({ sync }: { sync: DashboardSync }) => {
+  const { latest, draft, selectedLayoutId, busy, error, resolveConflict } = sync
+  const original = latest?.find((item) => item.id === selectedLayoutId)
+  const atLimit = latest && latest.length >= MAX_DASHBOARDS
+  return (
+    <main className='flex min-h-[calc(100dvh-var(--vertical-padding-dashboard-mobile))] flex-col items-center justify-center gap-4 px-4 md:min-h-[calc(100dvh-var(--vertical-padding-dashboard-desktop))]'>
+      <div className='flex w-full max-w-md flex-col gap-4'>
+        <h1 className='font-sedan-sc text-3xl'>Dashboard changed</h1>
+        <Notice tone='warning' title='Saving paused'>
+          Another session changed this dashboard.{' '}
+          {latest
+            ? original
+              ? `The latest version is ${original.isPublic ? 'public' : 'private'}.`
+              : 'The original is no longer available.'
+            : error
+              ? 'Could not check the current sharing status.'
+              : 'Checking the current sharing status…'}
+          {draft && ' Your unsaved edits are still in this tab. They haven’t been published.'}
+        </Notice>
+        {draft && (
+          <>
+            {atLimit ? (
+              <p>You’ve reached the dashboard limit. Download your edits before loading the latest version.</p>
+            ) : (
+              <PrimaryButton disabled={busy} onClick={() => resolveConflict(true)}>
+                Save edits as a private copy
+              </PrimaryButton>
+            )}
+            <button
+              type='button'
+              className='text-primary cursor-pointer text-center font-semibold hover:underline'
+              onClick={() => {
+                const link = document.createElement('a')
+                link.href = URL.createObjectURL(
+                  new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' })
+                )
+                link.download = 'dashboard-draft.json'
+                link.click()
+                setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+              }}
+            >
+              Download unsaved edits
+            </button>
+          </>
+        )}
+        <button
+          type='button'
+          className='text-neutral hover:text-foreground cursor-pointer font-medium underline disabled:opacity-50'
+          disabled={busy}
+          onClick={() => resolveConflict(false)}
+        >
+          {draft ? 'Discard edits and load latest' : 'Load latest version'}
+        </button>
+        {error && <Notice tone='danger'>{error}</Notice>}
+      </div>
+    </main>
+  )
+}
 
 const DashboardPage = () => {
   const { authStatus, authStatusIsLoading, userAddress, handleSignIn, isSigningIn } = useUserContext()
@@ -81,6 +142,7 @@ const AuthenticatedDashboard = ({ owner }: { owner: string }) => {
   } = sync
 
   if (loading) return <Loading />
+  if (status === 'conflict') return <DashboardConflict sync={sync} />
   if (loadError) {
     return (
       <main className='flex min-h-[calc(100dvh-var(--vertical-padding-dashboard-mobile))] flex-col items-center justify-center gap-4 px-4 text-center md:min-h-[calc(100dvh-var(--vertical-padding-dashboard-desktop))]'>

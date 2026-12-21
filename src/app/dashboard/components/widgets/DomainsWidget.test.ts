@@ -9,6 +9,7 @@ import dashboard, {
   updateDomainFilters,
 } from '@/state/reducers/dashboard'
 import { emptyFilterState } from '@/state/reducers/filters/marketplaceFilters'
+import { dashboardSearchRequests } from '../../hooks/domainSearch'
 import { dashboardContent } from '../../hooks/dashboardAutoSave'
 
 test('explorer and AI widget settings round-trip independently, including clear and view changes', () => {
@@ -76,4 +77,27 @@ test('partial shared filters keep selected values and fill missing controls from
     type: { ...emptyFilterState.type, Digits: 'only' },
     priceRange: { min: 2, max: null },
   })
+})
+
+test('shared AI lookups stay anonymous across sign-in, edits and rerenders', () => {
+  const state = dashboard(undefined, addComponent({ type: 'ai-search' }))
+  const widget = state.components['widget-1']
+  assert.equal(widget.type, 'ai-search')
+  const config = { ...widget, filters: { ...widget.filters, search: 'sea & sky' } }
+
+  const guest = dashboardSearchRequests(config, true, false, 'sea & sky')
+  assert.equal(guest.lookup.isAuthenticated, false)
+  assert.equal(guest.generation, null)
+
+  const preview = dashboardSearchRequests(config, true, true, 'sea & sky')
+  assert.deepEqual(preview.lookup, guest.lookup)
+  assert.deepEqual(preview.generation, { ...guest.lookup, isAuthenticated: true })
+  assert.equal(dashboardSearchRequests(config, true, true, 'previous term').generation, null)
+  assert.equal(dashboardSearchRequests(config, true, true, 'sea & sky').lookup.isAuthenticated, false)
+
+  const personal = dashboardSearchRequests(config, false, true, 'sea & sky')
+  assert.equal(personal.lookup.isAuthenticated, true)
+  assert.equal(personal.generation, null)
+  const domains = { ...config, type: 'domains' as const }
+  assert.equal(dashboardSearchRequests(domains, true, true, 'sea & sky').lookup.isAuthenticated, true)
 })

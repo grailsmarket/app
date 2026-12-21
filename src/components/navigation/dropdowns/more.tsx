@@ -66,29 +66,22 @@ const More: React.FC<MoreProps> = ({ setDropdownOption, previousDropdownOption }
     },
     {
       title: 'Dashboard',
-      description: 'Arrange your own market and portfolio widgets.',
+      description: 'Create your own or browse community dashboards.',
       icon: <Image src={dashboardIcon} alt='' width={24} height={24} />,
       href: '/dashboard',
-      onClick: () => setDropdownOption(null),
-    },
-    {
-      title: 'Community Dashboards',
-      description: 'Browse and copy public dashboards.',
-      icon: <Image src={dashboardIcon} alt='' width={24} height={24} />,
-      href: '/dashboards',
       onClick: () => setDropdownOption(null),
     },
   ]
 
   return (
     <div className='mx-auto flex w-full flex-col gap-4 overflow-hidden transition-all duration-300 md:flex-row md:justify-center'>
-      <div className='px-md py-xl hidden w-full flex-row flex-wrap gap-4 md:flex md:px-0'>
+      <div className='py-xl hidden w-full grid-cols-3 gap-4 md:grid 2xl:grid-cols-6'>
         {cards.map((card, index) => (
           <Link
             key={card.title}
             href={card.href}
             onClick={card.onClick}
-            className='fadeIn hover:bg-primary/15 border-primary p-lg py-xl flex w-full cursor-pointer flex-col gap-2 rounded-md border transition-colors md:min-w-[220px] md:flex-1'
+            className='fadeIn hover:bg-primary/15 border-primary p-lg py-xl flex w-full cursor-pointer flex-col gap-2 rounded-md border transition-colors'
             style={{ animationDelay: `${defaultAnimationDelay + ANIMATION_DELAY_INCREMENT * index}s` }}
           >
             <div className='flex flex-row items-center gap-2'>

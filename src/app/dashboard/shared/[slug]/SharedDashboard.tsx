@@ -13,6 +13,7 @@ import PrimaryButton from '@/components/ui/buttons/primary'
 import LoadingSpinner from '@/components/ui/loadingSpinner'
 import Notice from '@/components/ui/modal/notice'
 import DashboardOwner from '../../components/DashboardOwner'
+import { communityHref } from '../../dashboardViews'
 import DashboardGrid from '../../components/DashboardGrid'
 import { DashboardActivityProvider } from '../../context/DashboardActivityProvider'
 import { PublicDashboardProvider } from '../../context/PublicDashboardProvider'
@@ -21,7 +22,7 @@ import { writePreference } from '../../hooks/dashboardAutoSave'
 const navLink = 'text-primary font-semibold whitespace-nowrap hover:underline'
 
 const Browse = () => (
-  <Link className={navLink} href='/dashboards'>
+  <Link className={navLink} href={communityHref()}>
     Community dashboards
   </Link>
 )

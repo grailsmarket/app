@@ -15,7 +15,7 @@ type Editor = {
 const getError = (error: unknown) =>
   error instanceof Error ? error.message : 'Could not save your dashboard. Please try again.'
 
-export const useDashboardSync = (owner: string) => {
+export const useDashboardSync = (owner: string, browsing: boolean) => {
   const store = useAppStore()
   const queryClient = useQueryClient()
   const selectedLayoutId = useAppSelector((state) => state.dashboard.layoutId)
@@ -120,6 +120,12 @@ export const useDashboardSync = (owner: string) => {
       store.dispatch(resetDashboard())
     }
   }, [owner, store, attempt, queryClient])
+
+  // Commit an outstanding edit on the way to Community. Keep the same save
+  // queue and revision if the owner comes back before the request finishes.
+  useEffect(() => {
+    if (browsing && status === 'pending') void editor.current?.save?.flush().catch(() => {})
+  }, [browsing, status])
 
   // Keep the stale editor frozen. Fetch current visibility separately so a
   // refreshed revision can never be attached to a draft from another version.

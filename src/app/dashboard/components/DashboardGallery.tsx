@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { communityHref } from '../dashboardViews'
+import DashboardViewLink, { showDashboardView } from './DashboardViewLink'
 import { useQuery } from '@tanstack/react-query'
 import { getPublicDashboards } from '@/api/dashboard/public'
 import type { PublicDashboardSummary } from '@/api/dashboard/types'
@@ -9,7 +10,7 @@ import PrimaryButton from '@/components/ui/buttons/primary'
 import SecondaryButton from '@/components/ui/buttons/secondary'
 import Notice from '@/components/ui/modal/notice'
 import NoResults from '@/components/ui/noResults'
-import DashboardOwner from '@/app/dashboard/components/DashboardOwner'
+import DashboardOwner from './DashboardOwner'
 import { WIDGET_LABELS } from '@/state/reducers/dashboard/types'
 import { localizeNumber } from '@/utils/localizeNumber'
 import { formatTimeAgo } from '@/utils/time/formatTimeAgo'
@@ -18,7 +19,7 @@ const PAGE_SIZE = 12
 const gridClassName =
   'p-md grid grid-cols-1 gap-2 @[40rem]/app:grid-cols-2 @[48rem]/app:gap-4 @[48rem]/app:p-lg @[64rem]/app:grid-cols-3 @[96rem]/app:grid-cols-4'
 
-export const GalleryLoading = () => (
+const GalleryLoading = () => (
   <div className={gridClassName} role='status'>
     <span className='sr-only'>Loading community dashboards</span>
     {Array.from({ length: PAGE_SIZE }, (_, index) => (
@@ -69,10 +70,21 @@ const DashboardCard = ({ dashboard }: { dashboard: PublicDashboardSummary }) => 
   )
 }
 
-const DashboardGallery = () => {
-  const router = useRouter()
-  const requestedPage = Number(useSearchParams().get('page'))
-  const page = Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 100_000 ? requestedPage : 1
+const DashboardGallery = ({ page }: { page: number }) => (
+  <main className='min-h-screen w-full'>
+    <div className='border-tertiary px-md py-md @[40rem]/app:px-lg flex min-h-12 flex-wrap items-center justify-between gap-2 border-b-2 md:min-h-14'>
+      <h1 className='xs:text-xl text-lg font-bold @[40rem]/app:text-2xl'>Community dashboards</h1>
+      <DashboardViewLink
+        href='/dashboard'
+        label='My dashboards'
+        className='text-primary text-md xs:text-lg font-semibold hover:underline'
+      />
+    </div>
+    <GalleryResults page={page} />
+  </main>
+)
+
+const GalleryResults = ({ page }: { page: number }) => {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['public-dashboards', page, PAGE_SIZE],
     queryFn: () => getPublicDashboards(page, PAGE_SIZE),
@@ -99,18 +111,17 @@ const DashboardGallery = () => {
       <div className='flex flex-col items-center gap-2'>
         <NoResults label={page > 1 ? 'No dashboards on this page.' : 'No public dashboards yet.'} height='auto' />
         {page > 1 && (
-          <Link href='/dashboards' className='text-primary text-lg font-semibold hover:underline'>
-            Back to first page
-          </Link>
+          <DashboardViewLink
+            href={communityHref()}
+            label='Back to first page'
+            className='text-primary text-lg font-semibold hover:underline'
+          />
         )}
       </div>
     )
   }
 
-  const goToPage = (nextPage: number) => {
-    router.push(nextPage === 1 ? '/dashboards' : `/dashboards?page=${nextPage}`)
-    window.scrollTo({ top: 0 })
-  }
+  const goToPage = (nextPage: number) => showDashboardView(communityHref(nextPage))
 
   return (
     <>

@@ -8,6 +8,7 @@ import ModalShell, { modalDangerActionClassName, modalPrimaryActionClassName } f
 import Notice from '@/components/ui/modal/notice'
 import CopyButton from '@/components/ui/copyButton'
 import MobileTabDropdown from '@/components/ui/mobileTabDropdown'
+import DashboardViewLink from './DashboardViewLink'
 import ShareIcon from 'public/icons/share-white.svg'
 import { MAX_DASHBOARDS } from '@/state/reducers/dashboard/types'
 import PrimaryButton from '@/components/ui/buttons/primary'
@@ -27,7 +28,7 @@ const generateNewLayoutName = (layouts: DashboardLayoutResponse[]) => {
 
 type DialogAction = 'delete' | 'edit' | 'share'
 
-const LayoutSelector = ({ sync }: { sync: DashboardSync }) => {
+const LayoutSelector = ({ sync, browseHref }: { sync: DashboardSync; browseHref: string }) => {
   const { reorder, selectedLayoutId, layouts, loadLayout, busy, status, createNewLayout, clearError } = sync
   const [order, setOrder] = useState<number[]>([])
   const [dialog, setDialog] = useState<DialogAction | null>(null)
@@ -101,7 +102,7 @@ const LayoutSelector = ({ sync }: { sync: DashboardSync }) => {
     <div className='flex min-w-0 flex-1 items-stretch justify-between'>
       <div className='flex min-w-0 flex-1 items-stretch px-1 md:items-center md:px-4'>
         <MobileTabDropdown
-          className='min-w-0 md:hidden'
+          className='max-xs:[&>button_img]:hidden min-w-0 md:hidden [&>[role=menu]]:min-w-40 [&>button]:gap-1 [&>button]:px-1 [&>button>svg]:min-w-3'
           value={String(selected.id)}
           options={ordered.map((layout) => ({
             value: String(layout.id),
@@ -169,7 +170,7 @@ const LayoutSelector = ({ sync }: { sync: DashboardSync }) => {
           disabled={busy || atLimit}
           aria-label='Create new layout'
           title={atLimit ? `Maximum of ${MAX_DASHBOARDS} dashboards` : 'Create new layout'}
-          className='hover:bg-secondary text-foreground/80 hover:text-foreground flex w-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-2xl leading-none font-light transition-colors disabled:cursor-not-allowed disabled:opacity-40 md:h-10'
+          className='hover:bg-secondary text-foreground/80 hover:text-foreground flex w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-2xl leading-none font-light transition-colors disabled:cursor-not-allowed disabled:opacity-40 md:h-10 md:w-10'
         >
           +
         </button>
@@ -178,6 +179,15 @@ const LayoutSelector = ({ sync }: { sync: DashboardSync }) => {
         {status === 'saving' ? 'Saving…' : status === 'pending' ? 'Unsaved changes' : status === 'saved' ? 'Saved' : ''}
       </span>
       <div className='flex shrink-0 items-stretch'>
+        <DashboardViewLink
+          href={browseHref}
+          label='Community dashboards'
+          className='border-tertiary hover:bg-secondary text-primary text-md xs:px-2 flex items-center border-l-2 px-1.5 font-medium transition-colors md:px-3 md:text-lg'
+        >
+          <span>
+            Community<span className='hidden lg:inline'> dashboards</span>
+          </span>
+        </DashboardViewLink>
         <button
           type='button'
           disabled={busy}
@@ -188,7 +198,7 @@ const LayoutSelector = ({ sync }: { sync: DashboardSync }) => {
           aria-label='Share dashboard'
           title='Share dashboard'
           className={cn(
-            'border-tertiary hover:bg-secondary flex min-h-12 w-11 cursor-pointer items-center justify-center gap-2 border-l-2 transition-all md:w-auto md:px-4',
+            'border-tertiary hover:bg-secondary xs:w-11 flex min-h-12 w-9 cursor-pointer items-center justify-center gap-2 border-l-2 transition-all md:w-auto md:px-4',
             selected.isPublic && 'text-primary bg-primary-soft'
           )}
         >
@@ -204,7 +214,7 @@ const LayoutSelector = ({ sync }: { sync: DashboardSync }) => {
           }}
           aria-label='Edit dashboard'
           title='Edit dashboard'
-          className='border-tertiary hover:bg-secondary flex min-h-12 w-11 cursor-pointer items-center justify-center border-l-2 transition-all md:min-h-14 md:w-12'
+          className='border-tertiary hover:bg-secondary xs:w-11 flex min-h-12 w-9 cursor-pointer items-center justify-center border-l-2 transition-all md:min-h-14 md:w-12'
         >
           <Pencil className='h-4 w-4' />
         </button>
@@ -217,7 +227,7 @@ const LayoutSelector = ({ sync }: { sync: DashboardSync }) => {
           }}
           aria-label='Delete dashboard'
           title='Delete dashboard'
-          className='border-tertiary flex min-h-12 w-11 cursor-pointer items-center justify-center border-l-2 text-red-400 transition-all hover:bg-red-400/10 md:min-h-14 md:w-12'
+          className='border-tertiary xs:w-11 flex min-h-12 w-9 cursor-pointer items-center justify-center border-l-2 text-red-400 transition-all hover:bg-red-400/10 md:min-h-14 md:w-12'
         >
           <Trash className='h-4 w-4' />
         </button>
@@ -314,9 +324,6 @@ const LayoutDialog = ({
               public. Anyone can view and copy the dashboard. Future edits will also be public until you unpublish it.
             </Notice>
           )}
-          <Link className='text-primary text-lg hover:underline' href='/dashboards'>
-            Browse community dashboards
-          </Link>
         </>
       ) : deleting ? (
         <p className='py-2 text-center text-lg font-medium wrap-anywhere'>

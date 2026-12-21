@@ -1,29 +1,35 @@
 'use client'
 
-import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import LoadingSpinner from '@/components/ui/loadingSpinner'
-import Image from 'next/image'
 import { useConnectModal } from '@rainbow-me/rainbowkit'
 import { useUserContext } from '@/context/user'
 import { useAppDispatch, useAppSelector } from '@/state/hooks'
 import { setSidebarOpen } from '@/state/reducers/dashboard'
 import { selectDashboardSidebarOpen } from '@/state/reducers/dashboard/selectors'
 import DashboardGrid from './DashboardGrid'
+import DashboardGallery from './DashboardGallery'
+import DashboardViewLink from './DashboardViewLink'
+import { communityHref, galleryPage } from '../dashboardViews'
 import DashboardSidebar from './DashboardSidebar'
 import LayoutSelector from './LayoutSelector'
 import { DashboardActivityProvider } from '../context/DashboardActivityProvider'
+import { readPreference, writePreference } from '../hooks/dashboardAutoSave'
 import { useDashboardSync, type DashboardSync } from '../hooks/useDashboardSync'
 import PrimaryButton from '@/components/ui/buttons/primary'
 import Notice from '@/components/ui/modal/notice'
 import { MAX_DASHBOARDS } from '@/state/reducers/dashboard/types'
-import Plus from 'public/icons/plus.svg'
+import { PlusIcon } from '@/components/ui/modal/icons'
 import { cn } from '@/utils/tailwind'
 import { useNavbar } from '@/context/navbar'
 
-const BrowseLink = () => (
-  <Link href='/dashboards' className='text-primary text-lg font-semibold hover:underline'>
-    Browse community dashboards
-  </Link>
+const BrowseLink = ({ href }: { href: string }) => (
+  <DashboardViewLink
+    href={href}
+    label='Browse community dashboards'
+    className='text-primary text-lg font-semibold hover:underline'
+  />
 )
 
 const Loading = () => (
@@ -96,12 +102,39 @@ const DashboardConflict = ({ sync }: { sync: DashboardSync }) => {
 }
 
 const DashboardPage = () => {
+  const search = useSearchParams()
+  const community = search.get('view') === 'community'
+  const page = galleryPage(search.get('page'))
   const { authStatus, authStatusIsLoading, userAddress, handleSignIn, isSigningIn } = useUserContext()
   const { openConnectModal } = useConnectModal()
+  const owner = userAddress && authStatus === 'authenticated' ? userAddress.toLowerCase() : null
+  const [editorOwner, setEditorOwner] = useState<string | null>(null)
+  const [lastPage, setLastPage] = useState(page)
+  const pageKey = `dashboard:${owner ?? 'guest'}:communityPage`
 
-  if (userAddress && (authStatusIsLoading || authStatus === 'loading')) return <Loading />
+  // Remember where this tab was browsing even after opening or copying a
+  // shared dashboard. An explicit gallery URL always wins.
+  useEffect(() => {
+    setLastPage(galleryPage(readPreference<string | null>(pageKey, null, true)))
+  }, [pageKey])
+  useEffect(() => {
+    if (!community) return
+    setLastPage(page)
+    writePreference(pageKey, String(page), true)
+  }, [community, page, pageKey])
 
-  if (!userAddress || authStatus !== 'authenticated') {
+  // A direct gallery visit needs no private requests. Once opened, keep this
+  // account's sync mounted across view switches, including Back during a PUT.
+  useEffect(() => {
+    if (!community) setEditorOwner(owner)
+    else if (editorOwner !== owner) setEditorOwner(null)
+  }, [community, owner, editorOwner])
+
+  if (community && (!owner || editorOwner !== owner)) return <DashboardGallery page={page} />
+
+  if (userAddress && !owner && (authStatusIsLoading || authStatus === 'loading')) return <Loading />
+
+  if (!owner) {
     return (
       <main className='flex min-h-[calc(100dvh-var(--vertical-padding-dashboard-mobile))] flex-col items-center justify-center gap-6 px-4 text-center md:min-h-[calc(100dvh-var(--vertical-padding-dashboard-desktop))]'>
         <div className='flex flex-col items-center gap-3'>
@@ -115,19 +148,34 @@ const DashboardPage = () => {
         >
           {userAddress ? 'Sign in' : 'Connect Wallet'}
         </PrimaryButton>
-        <BrowseLink />
+        <BrowseLink href={communityHref(lastPage)} />
       </main>
     )
   }
 
-  return <AuthenticatedDashboard key={userAddress} owner={userAddress.toLowerCase()} />
+  return (
+    <AuthenticatedDashboard
+      key={owner}
+      owner={owner}
+      communityPage={community ? page : null}
+      browseHref={communityHref(lastPage)}
+    />
+  )
 }
 
-const AuthenticatedDashboard = ({ owner }: { owner: string }) => {
+const AuthenticatedDashboard = ({
+  owner,
+  communityPage,
+  browseHref,
+}: {
+  owner: string
+  communityPage: number | null
+  browseHref: string
+}) => {
   const dispatch = useAppDispatch()
   const { isNavbarVisible } = useNavbar()
   const sidebarOpen = useAppSelector(selectDashboardSidebarOpen)
-  const sync = useDashboardSync(owner)
+  const sync = useDashboardSync(owner, communityPage !== null)
   const {
     loading,
     loadError,
@@ -141,6 +189,7 @@ const AuthenticatedDashboard = ({ owner }: { owner: string }) => {
     clearError,
   } = sync
 
+  if (communityPage !== null) return <DashboardGallery page={communityPage} />
   if (loading) return <Loading />
   if (status === 'conflict') return <DashboardConflict sync={sync} />
   if (loadError) {
@@ -149,7 +198,7 @@ const AuthenticatedDashboard = ({ owner }: { owner: string }) => {
         <h1 className='font-sedan-sc text-4xl'>Dashboard</h1>
         <p role='alert'>{loadError}</p>
         <PrimaryButton onClick={retryLoad}>Try again</PrimaryButton>
-        <BrowseLink />
+        <BrowseLink href={browseHref} />
       </main>
     )
   }
@@ -164,7 +213,7 @@ const AuthenticatedDashboard = ({ owner }: { owner: string }) => {
         <PrimaryButton disabled={busy} onClick={() => createNewLayout('New Layout')}>
           {busy ? 'Creating…' : 'Create dashboard'}
         </PrimaryButton>
-        <BrowseLink />
+        <BrowseLink href={browseHref} />
         {error && (
           <p role='alert' className='text-red-400'>
             {error}
@@ -192,20 +241,14 @@ const AuthenticatedDashboard = ({ owner }: { owner: string }) => {
             disabled={busy}
             onClick={() => dispatch(setSidebarOpen(!sidebarOpen))}
             className={cn(
-              'border-tertiary bg-background hover:bg-secondary text-md flex w-12 shrink-0 cursor-pointer items-center justify-center gap-1.5 border-r-2 font-medium transition-all md:w-auto md:px-3',
+              'border-tertiary bg-background hover:bg-secondary text-foreground text-md xs:w-11 flex w-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 border-r-2 font-medium transition-all md:w-auto md:px-3',
               sidebarOpen && 'bg-primary/10 border-primary/40 text-primary'
             )}
           >
-            <Image
-              src={Plus}
-              alt=''
-              height={16}
-              width={16}
-              className={cn('transition-transform', sidebarOpen && 'rotate-45')}
-            />
+            <PlusIcon className={cn('h-5 w-5 transition-transform', sidebarOpen && 'rotate-45')} />
             <span className='hidden md:block'>Widgets</span>
           </button>
-          <LayoutSelector sync={sync} />
+          <LayoutSelector sync={sync} browseHref={browseHref} />
         </div>
         {(status === 'error' || error) && (
           <div

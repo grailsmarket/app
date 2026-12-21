@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useAccount } from 'wagmi'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Address, erc20Abi, formatEther, formatUnits, Hex } from 'viem'
+import { Address, erc20Abi, formatEther, formatUnits, Hex, type TransactionReceipt } from 'viem'
 import { useAppDispatch, useAppSelector } from '@/state/hooks'
 import {
   selectBulkRenewalModal,
@@ -20,6 +20,7 @@ import { normalizeName } from '@/lib/ens'
 import { getSecondsPerUnit } from '@/utils/registration'
 import { calculateDurationDiscount } from '@/utils/registrationPricing'
 import { createRenewalBatches, getFailedRenewalIndices } from '@/utils/renewal'
+import { supportsSpiceRenewal, type RenewalOrder } from '@/utils/spiceRenewal'
 import { waitForTransaction } from '@/utils/web3/safeTransaction'
 import { refreshEnsQueries } from '@/utils/refreshEnsQueries'
 import type { TimeUnit } from '@/types/registration'
@@ -63,6 +64,7 @@ export const useRenewalModal = (onClose: () => void) => {
   const [customDate, setCustomDate] = useState(0)
   const [asset, setAsset] = useState<Address>(TOKEN_ADDRESSES.USDC)
   const [showDatePicker, setShowDatePicker] = useState(false)
+  const [order, setOrder] = useState<RenewalOrder | null>(null)
   const [success, setSuccess] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -165,10 +167,10 @@ export const useRenewalModal = (onClose: () => void) => {
       // Paying with ETH: the totals are USDC, and this is the ETH that buys them (each batch re-quotes on send)
       const eth = payWithEth ? await quoteEthForUsdc(publicClient, totals.v1 + totals.v2) : undefined
 
-      return { ...totals, eth }
+      return { ...totals, eth, v1Bitmap: results[0].v1Bitmap }
     },
-    enabled: batches.length > 0 && !prepared.error && !isLoading && !success,
-    refetchInterval: isLoading || success ? false : 10000,
+    enabled: batches.length > 0 && !prepared.error && !order && !isLoading && !success,
+    refetchInterval: order || isLoading || success ? false : 10000,
     refetchOnWindowFocus: false,
     retry: false,
   })
@@ -176,8 +178,8 @@ export const useRenewalModal = (onClose: () => void) => {
   const pricing = useQuery({
     queryKey: ['registrationPricing', activeChain.id, asset],
     queryFn: () => getPricing(pricingAsset),
-    enabled: batches.length > 0 && !isLoading && !success,
-    refetchInterval: isLoading || success ? false : 10000,
+    enabled: batches.length > 0 && !order && !isLoading && !success,
+    refetchInterval: order || isLoading || success ? false : 10000,
     refetchOnWindowFocus: false,
     staleTime: 5000,
   })
@@ -189,8 +191,8 @@ export const useRenewalModal = (onClose: () => void) => {
       const [balance, gasPrice] = await Promise.all([publicClient.getBalance({ address }), publicClient.getGasPrice()])
       return { balance, gasPrice }
     },
-    enabled: !!address && batches.length > 0 && !isLoading && !success,
-    refetchInterval: isLoading || success ? false : 10000,
+    enabled: !!address && batches.length > 0 && !order && !isLoading && !success,
+    refetchInterval: order || isLoading || success ? false : 10000,
     retry: false,
   })
 
@@ -206,8 +208,8 @@ export const useRenewalModal = (onClose: () => void) => {
       })
     },
     // Paying with ETH, the ETH balance check below covers the payment too
-    enabled: !!address && batches.length > 0 && !isLoading && !success && !payWithEth,
-    refetchInterval: isLoading || success ? false : 10000,
+    enabled: !!address && batches.length > 0 && !order && !isLoading && !success && !payWithEth,
+    refetchInterval: order || isLoading || success ? false : 10000,
     retry: false,
   })
 
@@ -262,6 +264,38 @@ export const useRenewalModal = (onClose: () => void) => {
     prepared.error ||
     (quotes.error ? `Could not quote renewals: ${quotes.error.message}` : null) ||
     (fundingError ? `Could not check renewal balances and fees: ${fundingError.message}` : null)
+
+  const bitmap = quotes.data?.v1Bitmap
+  const startSpiceRenewal =
+    address &&
+    domains.length === 1 &&
+    remainingEntries.length === 1 &&
+    asset === TOKEN_ADDRESSES.USDC &&
+    !lockedEntries &&
+    !hasPendingTransaction &&
+    !quotes.isError &&
+    bitmap &&
+    totalRenewalCost &&
+    supportsSpiceRenewal(remainingEntries[0])
+      ? () =>
+          setOrder({
+            entry: remainingEntries[0],
+            payer: address,
+            total: totalRenewalCost,
+            v1Bitmap: bitmap,
+          })
+      : undefined
+
+  const finishSpiceRenewal = (receipt: TransactionReceipt) => {
+    if (!order) return
+    refreshEnsQueries(queryClient, receipt)
+    dispatch(removeBulkSelectDomain(order.entry.domain))
+    setLockedEntries([order.entry])
+    setCompletedNames(new Set([order.entry.domain.name]))
+    setCompletedTransactions([{ hash: receipt.transactionHash, version: order.entry.version }])
+    setOrder(null)
+    setSuccess(true)
+  }
 
   const handleSubmit = async (event: React.MouseEvent) => {
     event.preventDefault()
@@ -469,6 +503,10 @@ export const useRenewalModal = (onClose: () => void) => {
     isLoadingQuote: quotes.isLoading,
     isLoadingFunds,
     parametersLocked: !!lockedEntries,
+    order,
+    startSpiceRenewal,
+    finishSpiceRenewal,
+    backToReview: () => setOrder(null),
     handleSubmit,
     handleClose,
     transactionUrl: ({ hash }: RenewalTransaction) => `${activeChain.blockExplorers.default.url}/tx/${hash}`,

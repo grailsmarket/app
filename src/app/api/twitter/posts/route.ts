@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isWidgetEnabled } from '@/state/reducers/dashboard/types'
 
 const HANDLE_REGEX = /^[A-Za-z0-9_]{1,15}$/
 const DEFAULT_PAGE_SIZE = 20
@@ -118,6 +119,9 @@ const xFetch = async (path: string, params: URLSearchParams, token: string) => {
 }
 
 export async function GET(request: NextRequest) {
+  // Do not incur X API charges from old clients or direct requests.
+  if (!isWidgetEnabled('twitter-feed')) return jsonError('X Feed is unavailable', 404)
+
   const handle = request.nextUrl.searchParams.get('handle')?.replace(/^@/, '').trim()
   const paginationToken = request.nextUrl.searchParams.get('paginationToken')?.trim()
   const requestedLimit = Number(request.nextUrl.searchParams.get('limit') ?? DEFAULT_PAGE_SIZE)

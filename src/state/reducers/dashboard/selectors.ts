@@ -32,7 +32,7 @@ export const selectDashboardComponent = (state: RootState, id: string): Dashboar
 export const selectDomainsConfig = (state: RootState, id: string): DomainsInstanceConfig | undefined => {
   const config = state.dashboard.components[id]
   if (!config) return undefined
-  return config.type === 'domains' || config.type === 'ai-search' ? config : undefined
+  return config.type === 'domains' || config.type === 'premium' || config.type === 'ai-search' ? config : undefined
 }
 
 export const selectAnalyticsListConfig = (state: RootState, id: string): AnalyticsListInstanceConfig | undefined => {

@@ -2,14 +2,22 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { configureStore } from '@reduxjs/toolkit'
 import type { DashboardLayoutResponse, DashboardPatch, PublicDashboard } from '@/api/dashboard/types'
+import { serializeDashboard } from '@/api/dashboard/serialize'
 import { DashboardRevisionConflict } from '@/api/dashboard/types'
 import reducer from '@/state/reducers'
-import dashboard, { addComponent, hydrateFromServer, updateComponentConfig } from '@/state/reducers/dashboard'
-import { WIDGET_LABELS, type DashboardComponentType } from '@/state/reducers/dashboard/types'
+import dashboard, {
+  addComponent,
+  hydrateFromServer,
+  updateComponentConfig,
+  clearDomainFilters,
+  updateDomainFilters,
+  hasCustomSettings,
+} from '@/state/reducers/dashboard'
+import { WIDGET_CATEGORIES } from '@/state/reducers/dashboard/types'
 import { createPublicDashboardStore } from '../context/PublicDashboardProvider'
 import { createAutoSave, dashboardContent } from './dashboardAutoSave'
 
-const initial = dashboard(undefined, addComponent({ type: 'twitter-feed' }))
+const initial = dashboard(undefined, addComponent({ type: 'category-holders' }))
 const layout: DashboardLayoutResponse = {
   ...dashboardContent(initial),
   id: 8,
@@ -26,13 +34,13 @@ const layout: DashboardLayoutResponse = {
   createdAt: '',
   updatedAt: '',
 }
-const content = (handle: string) =>
+const content = (category: string) =>
   dashboardContent(
     dashboard(
       initial,
       updateComponentConfig({
         id: 'widget-1',
-        patch: { handle },
+        patch: { category },
       })
     )
   )
@@ -231,8 +239,8 @@ test('failed edits survive a reload only for their account and layout, then clea
 })
 
 test('all widget defaults round-trip through JSON, including stale legacy counters and four breakpoints', () => {
-  const types = Object.keys(WIDGET_LABELS) as DashboardComponentType[]
-  assert.equal(types.length, 23)
+  const types = WIDGET_CATEGORIES.flatMap(({ items }) => items)
+  assert.equal(new Set(types).size, 20)
   for (const type of types) {
     const state = dashboard(undefined, addComponent({ type }))
     const restored = dashboard(
@@ -259,9 +267,47 @@ test('all widget defaults round-trip through JSON, including stale legacy counte
   }
 })
 
+test('Premium resets to its own defaults and category ranking requires one category', () => {
+  const id = 'widget-1'
+  const state = dashboard(undefined, addComponent({ type: 'premium' }))
+  const config = state.components[id]
+  assert.equal(config.type, 'premium')
+  assert.deepEqual(config.filters.status, ['Premium'])
+  assert.equal(config.filters.sort, 'expiry_date_desc')
+  assert.equal(hasCustomSettings(config), false)
+  const ranked = dashboard(state, updateDomainFilters({ id, filters: { categories: ['999'], sort: 'ranking_asc' } }))
+  const item = ranked.components[id]
+  assert.equal(item.type, 'premium')
+  assert.equal(item.filters.sort, 'ranking_asc')
+  for (const categories of [[], ['999', '10k_club']]) {
+    const changed = dashboard(ranked, updateDomainFilters({ id, filters: { categories } }))
+    const next = changed.components[id]
+    assert.equal(next.type, 'premium')
+    assert.equal(next.filters.sort, null)
+    const stale = { ...item, filters: { ...item.filters, categories } }
+    const restored = dashboard(undefined, hydrateFromServer({ ...ranked, components: { [id]: stale } }))
+    assert.deepEqual(restored.components[id], next)
+  }
+  assert.deepEqual(dashboard(ranked, clearDomainFilters(id)).components[id], config)
+})
+
+test('dashboard and widget names survive repeated JSON saves and copies without becoming markup or HTML entities', () => {
+  const name = 'Tom & Jerry <b>“test”</b> 🐈'
+  const state = dashboard(undefined, addComponent({ type: 'sales-floor-chart' }))
+  const edited = dashboard(
+    state,
+    updateComponentConfig({ id: 'widget-1', patch: { name, category: '999', period: '30d' } })
+  )
+  const payload = { ...dashboardContent(edited), name }
+  const body = serializeDashboard(payload)
+  assert.doesNotMatch(body, /[<>&]/)
+  assert.deepEqual(JSON.parse(serializeDashboard(JSON.parse(body))), payload)
+  assert.deepEqual(JSON.parse(serializeDashboard(payload, 2)), payload)
+})
+
 test('a public preview cannot mutate personal dashboards, even with matching widget IDs', () => {
   const app = configureStore({ reducer })
-  app.dispatch(addComponent({ type: 'twitter-feed' }))
+  app.dispatch(addComponent({ type: 'category-holders' }))
   const before = app.getState().dashboard
   const published: PublicDashboard = {
     ...content('published'),
@@ -273,11 +319,11 @@ test('a public preview cannot mutate personal dashboards, even with matching wid
     viewCount: 1,
     forkCount: 0,
     widgetCount: 1,
-    widgetTypes: ['twitter-feed'],
+    widgetTypes: ['category-holders'],
     owner: { address: '0x1111111111111111111111111111111111111111' },
   }
   const preview = createPublicDashboardStore(app, published)
-  preview.dispatch(updateComponentConfig({ id: 'widget-1', patch: { handle: 'preview' } }))
+  preview.dispatch(updateComponentConfig({ id: 'widget-1', patch: { category: 'preview' } }))
   assert.deepEqual(preview.getState().dashboard.components, content('preview').components)
   assert.deepEqual(published.components, content('published').components)
   assert.equal(app.getState().dashboard, before)

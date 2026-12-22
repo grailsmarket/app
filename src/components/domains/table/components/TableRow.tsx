@@ -107,6 +107,7 @@ const TableRow: React.FC<TableRowProps> = ({
     expires: (
       <Expiration
         key={`${domain.name}-expires`}
+        index={index}
         domain={domain}
         columnCount={columnCount}
         registrationStatus={registrationStatus}

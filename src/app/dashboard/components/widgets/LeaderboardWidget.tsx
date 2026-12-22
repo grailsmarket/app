@@ -12,6 +12,7 @@ import Image from 'next/image'
 import ascending from 'public/icons/ascending.svg'
 import descending from 'public/icons/descending.svg'
 import { useClickAway } from '@/hooks/useClickAway'
+import WidgetCategories from './WidgetCategories'
 import LeaderboardRow from '@/app/leaderboard/components/LeaderboardRow'
 
 const SORT_OPTIONS: { value: LeaderboardSortBy; label: string }[] = [
@@ -64,6 +65,11 @@ const LeaderboardWidget: React.FC<LeaderboardWidgetProps> = ({ instanceId }) => 
 
   return (
     <div className='flex h-full flex-col'>
+      <WidgetCategories
+        multiple
+        selected={config.clubs}
+        onChange={(clubs) => dispatch(updateComponentConfig({ id: instanceId, patch: { clubs } }))}
+      />
       {/* Sort control */}
       <div className='border-tertiary flex items-center border-b'>
         <div className='relative flex-1' ref={sortDropdownRef}>

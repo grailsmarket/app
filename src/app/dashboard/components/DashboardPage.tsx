@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { serializeDashboard } from '@/api/dashboard/serialize'
 import { useSearchParams } from 'next/navigation'
 import LoadingSpinner from '@/components/ui/loadingSpinner'
 import { useConnectModal } from '@rainbow-me/rainbowkit'
@@ -75,9 +76,7 @@ const DashboardConflict = ({ sync }: { sync: DashboardSync }) => {
               className='text-primary cursor-pointer text-center font-semibold hover:underline'
               onClick={() => {
                 const link = document.createElement('a')
-                link.href = URL.createObjectURL(
-                  new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' })
-                )
+                link.href = URL.createObjectURL(new Blob([serializeDashboard(draft, 2)], { type: 'application/json' }))
                 link.download = 'dashboard-draft.json'
                 link.click()
                 setTimeout(() => URL.revokeObjectURL(link.href), 1000)

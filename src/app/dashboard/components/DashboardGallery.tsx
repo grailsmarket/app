@@ -11,7 +11,7 @@ import SecondaryButton from '@/components/ui/buttons/secondary'
 import Notice from '@/components/ui/modal/notice'
 import NoResults from '@/components/ui/noResults'
 import DashboardOwner from './DashboardOwner'
-import { WIDGET_LABELS } from '@/state/reducers/dashboard/types'
+import { isWidgetEnabled, WIDGET_LABELS } from '@/state/reducers/dashboard/types'
 import { localizeNumber } from '@/utils/localizeNumber'
 import { formatTimeAgo } from '@/utils/time/formatTimeAgo'
 
@@ -30,7 +30,15 @@ const GalleryLoading = () => (
 
 const DashboardCard = ({ dashboard }: { dashboard: PublicDashboardSummary }) => {
   const { name, publicSlug, owner, publishedAt, widgetCount, widgetTypes, viewCount, forkCount } = dashboard
-  const widgets = Array.from(new Set(widgetTypes))
+  const visibleTypes = widgetTypes.filter(isWidgetEnabled)
+  // Older summaries can report distinct types only, without counts per type.
+  const count =
+    widgetCount === widgetTypes.length
+      ? visibleTypes.length
+      : visibleTypes.length === widgetTypes.length
+        ? widgetCount
+        : null
+  const widgets = Array.from(new Set(visibleTypes))
     .map((type) => WIDGET_LABELS[type])
     .join(' · ')
 
@@ -56,9 +64,7 @@ const DashboardCard = ({ dashboard }: { dashboard: PublicDashboardSummary }) => 
         {widgets || 'No widgets'}
       </p>
       <div className='border-tertiary pt-md text-md mt-auto flex flex-wrap items-center gap-3 border-t font-medium tabular-nums'>
-        <span className='mr-auto'>
-          {widgetCount} {widgetCount === 1 ? 'widget' : 'widgets'}
-        </span>
+        <span className='mr-auto'>{count !== null && `${count} ${count === 1 ? 'widget' : 'widgets'}`}</span>
         <span>
           {localizeNumber(viewCount)} {viewCount === 1 ? 'view' : 'views'}
         </span>

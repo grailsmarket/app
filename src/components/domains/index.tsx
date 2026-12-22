@@ -4,7 +4,11 @@ import { useResponsiveSize } from '@/hooks/useResponsiveSize'
 import TableRow from './table/components/TableRow'
 import NoResults from '@/components/ui/noResults'
 import { MarketplaceDomainType, MarketplaceHeaderColumn } from '@/types/domains'
-import { ALL_MARKETPLACE_COLUMNS, MARKETPLACE_DISPLAYED_COLUMNS } from '@/constants/domains/marketplaceDomains'
+import {
+  COLUMN_SORT_MAP,
+  ALL_MARKETPLACE_COLUMNS,
+  MARKETPLACE_DISPLAYED_COLUMNS,
+} from '@/constants/domains/marketplaceDomains'
 import TableLoadingRow from './table/components/TableLoadingRow'
 import VirtualList from '@/components/ui/virtuallist'
 import VirtualGrid from '@/components/ui/virtualgrid'
@@ -15,26 +19,6 @@ import LoadingCard from './grid/components/loadingCard'
 import { cn } from '@/utils/tailwind'
 import { useNavbar } from '@/context/navbar'
 import { useFilterRouter } from '@/hooks/filters/useFilterRouter'
-import { SortFilterType } from '@/types/filters/name'
-
-// Mapping of column headers to their sort values
-const COLUMN_SORT_MAP: Partial<
-  Record<
-    MarketplaceHeaderColumn,
-    { asc: SortFilterType; desc: SortFilterType; shiftAsc?: SortFilterType; shiftDesc?: SortFilterType }
-  >
-> = {
-  domain: { asc: 'alphabetical_asc', desc: 'alphabetical_desc' },
-  price: { asc: 'price_asc', desc: 'price_desc' },
-  highest_offer: { asc: 'offer_asc', desc: 'offer_desc' },
-  last_sale: {
-    asc: 'last_sale_price_asc',
-    desc: 'last_sale_price_desc',
-    shiftAsc: 'last_sale_date_asc',
-    shiftDesc: 'last_sale_date_desc',
-  },
-  expires: { asc: 'expiry_date_asc', desc: 'expiry_date_desc' },
-}
 
 interface DomainsProps {
   domains: MarketplaceDomainType[]

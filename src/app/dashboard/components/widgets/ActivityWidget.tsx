@@ -8,7 +8,7 @@ import { selectActivityConfig } from '@/state/reducers/dashboard/selectors'
 import { useDashboardActivity } from '../../hooks/useDashboardActivity'
 import { fetchAllActivity } from '@/api/activity/all'
 import { useAppContainerWidth } from '@/hooks/useAppContainerWidth'
-import { useCategories } from '@/components/filters/hooks/useCategories'
+import WidgetCategories from './WidgetCategories'
 import { DEFAULT_FETCH_LIMIT } from '@/constants/api'
 import { cn } from '@/utils/tailwind'
 import type { ActivityTypeFilterType } from '@/types/filters/activity'
@@ -43,19 +43,13 @@ const ActivityWidget: React.FC<ActivityWidgetProps> = ({ instanceId }) => {
   const saved = useAppSelector((state) => selectActivityConfig(state, instanceId))
   const config = useMemo(() => saved && { ...saved, eventTypes: activityEventTypes(saved.eventTypes) }, [saved])
   const { events: liveEvents, isConnected } = useDashboardActivity(config)
-  const { categories } = useCategories()
   const scrollRef = useRef<HTMLDivElement>(null)
   const containerWidth = useAppContainerWidth()
 
   const [isEventDropdownOpen, setIsEventDropdownOpen] = useState(false)
-  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false)
 
   const eventDropdownRef = useClickAway<HTMLDivElement>(() => {
     setIsEventDropdownOpen(false)
-  })
-
-  const categoryDropdownRef = useClickAway<HTMLDivElement>(() => {
-    setIsCategoryDropdownOpen(false)
   })
 
   // ActivityRow moves price and user to a second row under 40rem.
@@ -117,14 +111,6 @@ const ActivityWidget: React.FC<ActivityWidgetProps> = ({ instanceId }) => {
     [dispatch, instanceId, config]
   )
 
-  const setCategory = useCallback(
-    (category: string | null) => {
-      dispatch(updateComponentConfig({ id: instanceId, patch: { category } }))
-      setIsCategoryDropdownOpen(false)
-    },
-    [dispatch, instanceId]
-  )
-
   if (!config) return null
 
   return (
@@ -173,39 +159,12 @@ const ActivityWidget: React.FC<ActivityWidgetProps> = ({ instanceId }) => {
           )}
         </div>
 
-        {/* Category selector */}
-        <div ref={categoryDropdownRef} className='border-tertiary relative w-1/2 border-l-2'>
-          <button
-            onClick={() => setIsCategoryDropdownOpen(!isCategoryDropdownOpen)}
-            className='hover:bg-secondary flex h-10 w-full cursor-pointer items-center justify-between px-3 transition-colors'
-          >
-            <p className='max-w-42 truncate text-lg'>{config.category ?? 'All Categories'}</p>
-            <ShortArrow
-              className={cn('h-3 w-3 transition-transform', isCategoryDropdownOpen ? 'rotate-0' : 'rotate-180')}
-            />
-          </button>
-          {isCategoryDropdownOpen && (
-            <div className='bg-background border-tertiary absolute top-11 left-0 z-10 flex max-h-36 w-full flex-col overflow-y-auto rounded-md border-2 shadow-lg'>
-              <button
-                onClick={() => setCategory(null)}
-                className='hover:bg-secondary flex cursor-pointer items-center justify-between px-3 py-2 text-lg font-medium transition-colors'
-              >
-                <p>All Categories</p>
-                {config.category === null && <Check className='text-primary h-4 w-4' />}
-              </button>
-              {categories?.map((cat) => (
-                <button
-                  key={cat.name}
-                  onClick={() => setCategory(cat.name)}
-                  className='hover:bg-secondary flex cursor-pointer items-center justify-between px-3 py-2 text-lg font-medium transition-colors'
-                >
-                  <p>{cat.name}</p>
-                  {config.category === cat.name && <Check className='text-primary h-4 w-4' />}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <WidgetCategories
+          allowAll
+          className='w-1/2 border-b-0 border-l-2'
+          selected={config.category ? [config.category] : []}
+          onChange={([category = null]) => dispatch(updateComponentConfig({ id: instanceId, patch: { category } }))}
+        />
       </div>
 
       {/* Events list */}

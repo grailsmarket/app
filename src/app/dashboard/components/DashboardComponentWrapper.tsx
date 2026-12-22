@@ -6,11 +6,11 @@ import { useContainerWidth } from 'react-grid-layout'
 import SecondaryButton from '@/components/ui/buttons/secondary'
 import { AppContainerWidthContext } from '@/hooks/useAppContainerWidth'
 import { useAppDispatch, useAppSelector } from '@/state/hooks'
-import { removeComponent, renameComponent } from '@/state/reducers/dashboard'
+import PrimaryButton from '@/components/ui/buttons/primary'
+import { modalActionClassName, modalDangerActionClassName } from '@/components/ui/modal/modalShell'
+import { hasCustomSettings, removeComponent, renameComponent } from '@/state/reducers/dashboard'
 import { selectDashboardComponent } from '@/state/reducers/dashboard/selectors'
 import { WIDGET_LABELS, type DashboardComponentType } from '@/state/reducers/dashboard/types'
-import { cn } from '@/utils/tailwind'
-import twitterFeedStyles from './widgets/TwitterFeedWidget/feed.module.css'
 
 // Keep a failed widget removable and leave the rest of the dashboard usable.
 class WidgetErrorBoundary extends React.Component<React.PropsWithChildren, { failed: boolean }> {
@@ -57,6 +57,13 @@ const DashboardComponentWrapper: React.FC<DashboardComponentWrapperProps> = ({
   const [editValue, setEditValue] = useState(displayName)
   const inputRef = useRef<HTMLInputElement>(null)
   const titleRef = useRef<HTMLButtonElement>(null)
+  const removalDialog = useRef<HTMLDialogElement>(null)
+
+  const remove = () => {
+    removalDialog.current?.close()
+    dispatch(removeComponent(id))
+    requestAnimationFrame(() => document.getElementById('dashboard-undo')?.focus({ preventScroll: true }))
+  }
 
   useEffect(() => {
     if (isEditing) inputRef.current?.select()
@@ -71,10 +78,7 @@ const DashboardComponentWrapper: React.FC<DashboardComponentWrapperProps> = ({
   return (
     <section
       aria-label={displayName}
-      className={cn(
-        'border-tertiary bg-background flex h-full flex-col overflow-hidden rounded-lg border',
-        type === 'twitter-feed' && twitterFeedStyles.feed
-      )}
+      className='border-tertiary bg-background flex h-full flex-col overflow-hidden rounded-lg border'
     >
       {readOnly ? (
         <h2 className='border-tertiary px-lg shrink-0 truncate border-b py-3 text-lg font-semibold' title={displayName}>
@@ -137,12 +141,33 @@ const DashboardComponentWrapper: React.FC<DashboardComponentWrapperProps> = ({
           <button
             type='button'
             aria-label={`Remove ${displayName}`}
-            onClick={() => dispatch(removeComponent(id))}
+            onClick={() => {
+              if (config && hasCustomSettings(config)) removalDialog.current?.showModal()
+              else remove()
+            }}
             className='text-neutral ml-auto shrink-0 cursor-pointer rounded p-2.5 transition-colors hover:bg-white/10 hover:text-white'
           >
             <Cross className='h-3 w-3' />
           </button>
         </div>
+      )}
+      {!readOnly && (
+        <dialog
+          ref={removalDialog}
+          aria-label='Remove widget'
+          className='border-tertiary bg-background text-foreground shadow-modal backdrop:bg-scrim m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border p-5 backdrop:backdrop-blur-sm'
+        >
+          <h2 className='font-sedan-sc text-3xl'>Remove widget?</h2>
+          <p className='my-4 text-lg wrap-anywhere'>Removing “{displayName}” will also remove its custom settings.</p>
+          <div className='flex gap-3'>
+            <SecondaryButton className={modalActionClassName} onClick={() => removalDialog.current?.close()}>
+              Cancel
+            </SecondaryButton>
+            <PrimaryButton className={modalDangerActionClassName} onClick={remove}>
+              Remove
+            </PrimaryButton>
+          </div>
+        </dialog>
       )}
       <div ref={containerRef} className='@container/app relative min-h-0 flex-1 overflow-auto'>
         {isPrivate ? (

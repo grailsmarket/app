@@ -18,6 +18,7 @@ import { useClickAway } from '@/hooks/useClickAway'
 import type { MarketplaceHeaderColumn } from '@/types/domains'
 import type { SortDirection } from '@/types/filters'
 import type { SortType } from '@/types/filters/name'
+import { ALL_MARKETPLACE_COLUMNS, COLUMN_SORT_MAP } from '@/constants/domains/marketplaceDomains'
 import { SORT_TYPE_LABELS, SORT_TYPES } from '@/constants/filters/name'
 import filter from 'public/icons/filter.svg'
 import grid from 'public/icons/grid.svg'
@@ -128,18 +129,20 @@ const DomainsWidget = ({ instanceId, shared }: { instanceId: string; shared: boo
           </button>
           {sortOpen && (
             <div className='bg-background border-tertiary absolute top-10 left-0 max-h-60 w-55 max-w-full overflow-y-auto overscroll-contain rounded-md border shadow-lg'>
-              {[undefined, ...SORT_TYPES].map((opt) => (
-                <button
-                  key={opt ?? 'default'}
-                  onClick={() => handleSortChange(opt, direction)}
-                  className={cn(
-                    'px-lg hover:bg-secondary w-full cursor-pointer py-3 text-left transition-colors',
-                    sort === opt && 'text-primary bg-primary/10'
-                  )}
-                >
-                  {opt ? SORT_TYPE_LABELS[opt] : 'Default'}
-                </button>
-              ))}
+              {[undefined, ...SORT_TYPES.filter((type) => type !== 'ranking' || filters.categories.length === 1)].map(
+                (opt) => (
+                  <button
+                    key={opt ?? 'default'}
+                    onClick={() => handleSortChange(opt, direction)}
+                    className={cn(
+                      'px-lg hover:bg-secondary w-full cursor-pointer py-3 text-left transition-colors',
+                      sort === opt && 'text-primary bg-primary/10'
+                    )}
+                  >
+                    {opt ? SORT_TYPE_LABELS[opt] : 'Default'}
+                  </button>
+                )
+              )}
             </div>
           )}
           <button
@@ -181,6 +184,42 @@ const DomainsWidget = ({ instanceId, shared }: { instanceId: string; shared: boo
             filtersOpen && 'hidden @[36rem]/domains:block'
           )}
         >
+          {!isGrid && (
+            <div className='pl-md pr-sm @[48rem]/app:pr-md bg-background border-tertiary text-neutral sticky top-0 z-10 flex items-center justify-between border-b py-2 text-sm font-medium'>
+              {listColumns.map((column) => {
+                const { label, getWidth } = ALL_MARKETPLACE_COLUMNS[column]
+                const width = getWidth(listColumns.length)
+                const option = COLUMN_SORT_MAP[column]
+                if (!option)
+                  return (
+                    <span key={column} className={cn(width, 'text-right')}>
+                      {label}
+                    </span>
+                  )
+                const asc = filters.sort === option.asc
+                const active = asc || filters.sort === option.desc
+                return (
+                  <button
+                    key={column}
+                    className={cn(
+                      width,
+                      'hover:text-foreground flex cursor-pointer items-center gap-1 text-left',
+                      active && 'text-primary'
+                    )}
+                    onClick={() =>
+                      dispatch(
+                        updateDomainFilters({ id: instanceId, filters: { sort: asc ? option.desc : option.asc } })
+                      )
+                    }
+                    aria-label={`Sort by ${label} ${asc ? 'descending' : 'ascending'}`}
+                  >
+                    {label}
+                    {active && <ShortArrow className={cn('h-3 w-3 shrink-0', !asc && 'rotate-180')} />}
+                  </button>
+                )
+              })}
+            </div>
+          )}
           {needsSearch || (!isLoading && !isError && !domains.length) ? (
             <div className='text-neutral p-lg flex h-full items-center justify-center text-center text-lg'>
               {needsSearch ? 'Enter at least two characters to find related names.' : 'No domains found'}

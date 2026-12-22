@@ -10,6 +10,8 @@ import CopyButton from '@/components/ui/copyButton'
 import MobileTabDropdown from '@/components/ui/mobileTabDropdown'
 import DashboardViewLink from './DashboardViewLink'
 import ShareIcon from 'public/icons/share-white.svg'
+import { useAppDispatch, useAppSelector } from '@/state/hooks'
+import { undoWidgetEdit } from '@/state/reducers/dashboard'
 import { MAX_DASHBOARDS } from '@/state/reducers/dashboard/types'
 import PrimaryButton from '@/components/ui/buttons/primary'
 import Input from '@/components/ui/input'
@@ -29,6 +31,8 @@ const generateNewLayoutName = (layouts: DashboardLayoutResponse[]) => {
 type DialogAction = 'delete' | 'edit' | 'share'
 
 const LayoutSelector = ({ sync, browseHref }: { sync: DashboardSync; browseHref: string }) => {
+  const dispatch = useAppDispatch()
+  const canUndo = useAppSelector((state) => state.dashboard.history.length > 0)
   const { reorder, selectedLayoutId, layouts, loadLayout, busy, status, createNewLayout, clearError } = sync
   const [order, setOrder] = useState<number[]>([])
   const [dialog, setDialog] = useState<DialogAction | null>(null)
@@ -191,6 +195,29 @@ const LayoutSelector = ({ sync, browseHref }: { sync: DashboardSync; browseHref:
           className='border-tertiary hover:bg-secondary xs:w-11 flex min-h-12 w-9 cursor-pointer items-center justify-center border-l-2 transition-all md:min-h-14 md:w-12'
         >
           <Pencil className='h-4 w-4' />
+        </button>
+        <button
+          type='button'
+          id='dashboard-undo'
+          disabled={busy || !canUndo}
+          onClick={() => dispatch(undoWidgetEdit())}
+          aria-label='Undo last widget change'
+          title='Undo last widget change'
+          className='border-tertiary xs:w-11 enabled:hover:bg-secondary disabled:text-neutral/50 flex min-h-12 w-9 cursor-pointer items-center justify-center border-l-2 transition-colors disabled:cursor-not-allowed md:min-h-14 md:w-12'
+        >
+          <svg
+            width='18'
+            height='18'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            strokeWidth='2'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            aria-hidden
+          >
+            <path d='M9 5 4 10l5 5M4 10h11a6 6 0 0 1 6 6v3' />
+          </svg>
         </button>
         <button
           type='button'

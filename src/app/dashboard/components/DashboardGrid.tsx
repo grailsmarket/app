@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import { GridLayout, useContainerWidth, type Layout } from 'react-grid-layout'
 import 'react-grid-layout/css/styles.css'
 import './grid.css'
@@ -20,10 +20,11 @@ import {
   type DashboardComponentType,
 } from '@/state/reducers/dashboard/types'
 import PrimaryButton from '@/components/ui/buttons/primary'
-import { adjustWidget, draggedWidget, gridBreakpoint, layoutSnapshot } from './gridLayout'
+import { adjustWidget, dashboardCompactor, draggedWidget, gridBreakpoint, layoutSnapshot } from './gridLayout'
 import DashboardComponentWrapper from './DashboardComponentWrapper'
 import DomainsWidget from './widgets/DomainsWidget'
 import TopListWidget from './widgets/TopListWidget'
+import SalesFloorWidget from './widgets/SalesFloorWidget'
 import ChartWidget from './widgets/ChartWidget'
 import HoldersWidget from './widgets/HoldersWidget'
 import LeaderboardWidget from './widgets/LeaderboardWidget'
@@ -35,21 +36,19 @@ import CategoryHoldersWidget from './widgets/CategoryHoldersWidget'
 import CategoryStatsWidget from './widgets/CategoryStatsWidget'
 import PortfolioSummaryWidget from './widgets/PortfolioSummaryWidget'
 import ExpiringDomainsWidget from './widgets/ExpiringDomainsWidget'
-import RecentSalesWidget from './widgets/RecentSalesWidget'
-import RecentPremiumWidget from './widgets/RecentPremiumWidget'
-import RecentRegistrationsWidget from './widgets/RecentRegistrationsWidget'
-import TwitterFeedWidget from './widgets/TwitterFeedWidget'
 import CommentFeedWidget from '@/app/dashboard/components/widgets/commentFeedWidget'
 
 const renderWidget = (id: string, type: DashboardComponentType, readOnly: boolean) => {
   switch (type) {
     case 'domains':
-    case 'ai-search':
+    case 'premium':
       return <DomainsWidget instanceId={id} shared={readOnly} />
     case 'top-sales':
     case 'top-offers':
     case 'top-registrations':
       return <TopListWidget instanceId={id} />
+    case 'sales-floor-chart':
+      return <SalesFloorWidget instanceId={id} />
     case 'sales-chart':
     case 'offers-chart':
     case 'registrations-chart':
@@ -74,14 +73,6 @@ const renderWidget = (id: string, type: DashboardComponentType, readOnly: boolea
       return <PortfolioSummaryWidget instanceId={id} />
     case 'expiring-domains':
       return <ExpiringDomainsWidget instanceId={id} />
-    case 'recent-sales':
-      return <RecentSalesWidget />
-    case 'recent-premium':
-      return <RecentPremiumWidget />
-    case 'recent-registrations':
-      return <RecentRegistrationsWidget />
-    case 'twitter-feed':
-      return <TwitterFeedWidget instanceId={id} />
     case 'comment-feed':
       return <CommentFeedWidget instanceId={id} />
     default:
@@ -100,6 +91,38 @@ const DashboardGrid = ({ readOnly = false }: { readOnly?: boolean }) => {
   const cols = DASHBOARD_COLS[breakpoint]
   const ids = Object.keys(components)
   const layout = layouts[breakpoint]
+  const compactor = useMemo(() => dashboardCompactor(layout), [layout])
+  const nextId = useAppSelector((state) => state.dashboard.nextId)
+  const hasEdits = useAppSelector((state) => state.dashboard.history.length > 0)
+  const previousNextId = useRef(nextId)
+
+  // Both click and drop allocate a new ID. Hydrating a saved layout clears
+  // history, and undoing a removal restores a widget without advancing nextId.
+  useEffect(() => {
+    const previous = previousNextId.current
+    previousNextId.current = nextId
+    if (readOnly || !hasEdits || nextId <= previous) return
+
+    // GridLayout can mount the dropped cell a render later than the Redux
+    // update. Observe that insertion instead of guessing when it will paint.
+    const container = containerRef.current
+    if (!container) return
+    const reveal = () => {
+      const widget = container.querySelector<HTMLElement>(`[data-dashboard-widget="widget-${nextId - 1}"]`)
+      if (!widget) return
+      observer.disconnect()
+      widget.querySelector<HTMLElement>('.dashboard-drag-handle [tabindex]')?.focus({ preventScroll: true })
+      widget.scrollIntoView({
+        block: 'start',
+        inline: 'nearest',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      })
+    }
+    const observer = new MutationObserver(reveal)
+    observer.observe(container, { childList: true, subtree: true })
+    reveal()
+    return () => observer.disconnect()
+  }, [containerRef, hasEdits, nextId, readOnly])
 
   // RGL also emits layout changes while mounting and measuring. Commit only
   // completed gestures, synchronously, before a user can switch dashboards.
@@ -134,8 +157,13 @@ const DashboardGrid = ({ readOnly = false }: { readOnly?: boolean }) => {
             margin: [12, 12],
             containerPadding: [width < 640 ? 8 : 16, 12],
           }}
+          compactor={compactor}
           onDragStop={commitLayout}
-          onResizeStop={commitLayout}
+          onResizeStart={(_, item) => compactor.setResizing(item?.i ?? null)}
+          onResizeStop={(next) => {
+            compactor.setResizing(null)
+            commitLayout(next)
+          }}
           onDrop={(next, item, event) => {
             const type = draggedWidget((event as DragEvent).dataTransfer)
             if (readOnly || !type || !item) return
@@ -157,7 +185,7 @@ const DashboardGrid = ({ readOnly = false }: { readOnly?: boolean }) => {
             cancel: 'button, input',
             allowMobileScroll: true,
           }}
-          resizeConfig={{ enabled: !readOnly, handles: readOnly ? [] : ['se'] }}
+          resizeConfig={{ enabled: !readOnly, handles: readOnly ? [] : ['n', 'e', 's', 'w', 'nw', 'ne', 'sw', 'se'] }}
           style={{ minHeight: 'calc(100dvh - 180px)' }}
         >
           {ids.map((id) => {

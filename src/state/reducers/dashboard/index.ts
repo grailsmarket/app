@@ -1,6 +1,7 @@
-import { createSlice, PayloadAction, Draft } from '@reduxjs/toolkit'
-import { verticalCompactor } from 'react-grid-layout/core'
+import { createSlice, PayloadAction, Draft, type UnknownAction } from '@reduxjs/toolkit'
+import isEqual from 'lodash/isEqual'
 import type { LayoutItem } from 'react-grid-layout'
+import { compactLayout } from './compactLayout'
 import { emptyFilterState } from '@/state/reducers/filters/marketplaceFilters'
 import {
   type DashboardState,
@@ -13,6 +14,7 @@ import {
   DASHBOARD_COLS,
   WIDGET_LABELS,
   MAX_WIDGETS_PER_DASHBOARD,
+  isWidgetEnabled,
 } from './types'
 import { NameFilters } from '@/types/filters/name'
 
@@ -20,30 +22,43 @@ const DEFAULT_TWITTER_HANDLE = 'ENSMarketBot'
 
 const isDomainsLikeConfig = (
   config: Draft<DashboardComponentConfig> | undefined
-): config is Draft<DomainsInstanceConfig> => config?.type === 'domains' || config?.type === 'ai-search'
+): config is Draft<DomainsInstanceConfig> =>
+  config?.type === 'domains' || config?.type === 'premium' || config?.type === 'ai-search'
 
-const emptyDomainFilters = (type: 'domains' | 'ai-search'): DomainsInstanceConfig['filters'] => ({
+const emptyDomainFilters = (type: DomainsInstanceConfig['type']): DomainsInstanceConfig['filters'] => ({
   ...emptyFilterState,
+  status: type === 'premium' ? ['Premium'] : emptyFilterState.status,
+  sort: type === 'premium' ? 'expiry_date_desc' : emptyFilterState.sort,
   aiSearch: type === 'ai-search',
 })
+
+// Ranking is defined within a single category.
+const validDomainSort = (filters: NameFilters) =>
+  (filters.sort === 'ranking_asc' || filters.sort === 'ranking_desc') && filters.categories?.length !== 1
+    ? null
+    : filters.sort
 
 // Older and shared dashboards may omit individual controls within a filter group.
-const hydrateDomainFilters = ({ type, filters }: DomainsInstanceConfig): DomainsInstanceConfig['filters'] => ({
-  ...emptyFilterState,
-  ...filters,
-  aiSearch: type === 'ai-search',
-  market: { ...emptyFilterState.market, ...filters?.market },
-  type: { ...emptyFilterState.type, ...filters?.type },
-  textMatch: { ...emptyFilterState.textMatch, ...filters?.textMatch },
-  textNonMatch: { ...emptyFilterState.textNonMatch, ...filters?.textNonMatch },
-  length: { ...emptyFilterState.length, ...filters?.length },
-  priceRange: { ...emptyFilterState.priceRange, ...filters?.priceRange },
-  offerRange: { ...emptyFilterState.offerRange, ...filters?.offerRange },
-  watchersCount: { ...emptyFilterState.watchersCount, ...filters?.watchersCount },
-  viewCount: { ...emptyFilterState.viewCount, ...filters?.viewCount },
-  clubsCount: { ...emptyFilterState.clubsCount, ...filters?.clubsCount },
-  creationDate: { ...emptyFilterState.creationDate, ...filters?.creationDate },
-})
+const hydrateDomainFilters = ({ type, filters }: DomainsInstanceConfig): DomainsInstanceConfig['filters'] => {
+  const defaults = emptyDomainFilters(type)
+  return {
+    ...defaults,
+    ...filters,
+    sort: filters?.sort === undefined ? defaults.sort : validDomainSort(filters),
+    aiSearch: type === 'ai-search',
+    market: { ...emptyFilterState.market, ...filters?.market },
+    type: { ...emptyFilterState.type, ...filters?.type },
+    textMatch: { ...emptyFilterState.textMatch, ...filters?.textMatch },
+    textNonMatch: { ...emptyFilterState.textNonMatch, ...filters?.textNonMatch },
+    length: { ...emptyFilterState.length, ...filters?.length },
+    priceRange: { ...emptyFilterState.priceRange, ...filters?.priceRange },
+    offerRange: { ...emptyFilterState.offerRange, ...filters?.offerRange },
+    watchersCount: { ...emptyFilterState.watchersCount, ...filters?.watchersCount },
+    viewCount: { ...emptyFilterState.viewCount, ...filters?.viewCount },
+    clubsCount: { ...emptyFilterState.clubsCount, ...filters?.clubsCount },
+    creationDate: { ...emptyFilterState.creationDate, ...filters?.creationDate },
+  }
+}
 
 // ── Default configs per component type ──────────────────────────
 const createDefaultConfig = (type: DashboardComponentType): DashboardComponentConfig => {
@@ -51,12 +66,14 @@ const createDefaultConfig = (type: DashboardComponentType): DashboardComponentCo
 
   switch (type) {
     case 'domains':
+    case 'premium':
     case 'ai-search':
       return { type, name, viewType: 'grid', filters: emptyDomainFilters(type), filtersOpen: false }
     case 'top-sales':
     case 'top-offers':
     case 'top-registrations':
       return { type, name, period: '7d', source: 'all', category: null }
+    case 'sales-floor-chart':
     case 'sales-chart':
     case 'offers-chart':
     case 'registrations-chart':
@@ -92,8 +109,22 @@ const createDefaultConfig = (type: DashboardComponentType): DashboardComponentCo
   }
 }
 
+export function hasCustomSettings(config: DashboardComponentConfig) {
+  const defaults = createDefaultConfig(config.type)
+  // Older saves omit optional fields. Clearing a comment filter also writes
+  // explicit empty values, which are equivalent to the original defaults.
+  if (config.type === 'comment-feed') {
+    return config.name !== defaults.name || !!config.authorInput || !!config.selectedClubs?.length
+  }
+  return !isEqual({ ...defaults, ...config }, defaults)
+}
+
 // ── Initial state ───────────────────────────────────────────────
-const initialState: DashboardState = {
+type WidgetSnapshot = Pick<DashboardState, 'layouts' | 'components' | 'nextId'>
+type EditorState = DashboardState & { history: WidgetSnapshot[] }
+
+const initialState: EditorState = {
+  history: [],
   layoutId: null,
   name: 'Default',
   layouts: { lg: [], md: [], sm: [], xs: [] },
@@ -166,7 +197,7 @@ export const dashboardSlice = createSlice({
     /** Add a component via click (appends at bottom, no collision issues) */
     addComponent(state, action: PayloadAction<{ type: DashboardComponentType }>) {
       const { type } = action.payload
-      if (Object.keys(state.components).length >= MAX_WIDGETS_PER_DASHBOARD) return
+      if (!isWidgetEnabled(type) || Object.keys(state.components).length >= MAX_WIDGETS_PER_DASHBOARD) return
       const id = `widget-${state.nextId}`
       state.nextId++
 
@@ -212,7 +243,7 @@ export const dashboardSlice = createSlice({
     ) {
       const { type, resolvedLayout, breakpoint } = action.payload
       if (!resolvedLayout.some((item) => item.i === '__dropping-elem__')) return
-      if (Object.keys(state.components).length >= MAX_WIDGETS_PER_DASHBOARD) return
+      if (!isWidgetEnabled(type) || Object.keys(state.components).length >= MAX_WIDGETS_PER_DASHBOARD) return
       const id = `widget-${state.nextId}`
       state.nextId++
 
@@ -251,21 +282,22 @@ export const dashboardSlice = createSlice({
 
     removeComponent(state, action: PayloadAction<string>) {
       const id = action.payload
+      if (!state.components[id]) return
       delete state.components[id]
 
       const breakpoints: DashboardBreakpoint[] = ['lg', 'md', 'sm', 'xs']
       for (const bp of breakpoints) {
-        state.layouts[bp] = [
-          ...verticalCompactor.compact(
-            state.layouts[bp].filter((item) => item.i !== id),
-            DASHBOARD_COLS[bp]
-          ),
-        ]
+        const layout = state.layouts[bp]
+        state.layouts[bp] = compactLayout(
+          layout,
+          layout.filter((item) => item.i !== id),
+          DASHBOARD_COLS[bp]
+        )
       }
     },
 
     updateLayouts(state, action: PayloadAction<DashboardLayouts>) {
-      state.layouts = action.payload
+      if (!isEqual(state.layouts, action.payload)) state.layouts = action.payload
     },
 
     renameComponent(state, action: PayloadAction<{ id: string; name: string }>) {
@@ -277,17 +309,18 @@ export const dashboardSlice = createSlice({
     updateComponentConfig(state, action: PayloadAction<{ id: string; patch: Partial<DashboardComponentConfig> }>) {
       const { id, patch } = action.payload
       const existing = state.components[id]
-      if (!existing) return
+      if (!existing || isEqual(existing, { ...existing, ...patch })) return
       state.components[id] = { ...existing, ...patch } as DashboardComponentConfig
     },
 
     // Specific action for domain filter updates to allow deep merging.
-    // Accepts both `domains` and `ai-search` instances since they share the shape.
     updateDomainFilters(state, action: PayloadAction<{ id: string; filters: Partial<NameFilters> }>) {
       const { id, filters } = action.payload
       const existing = state.components[id]
       if (!isDomainsLikeConfig(existing)) return
-      existing.filters = { ...existing.filters, ...filters }
+      const next = { ...existing.filters, ...filters }
+      next.sort = validDomainSort(next)
+      if (!isEqual(existing.filters, next)) existing.filters = next
     },
 
     setDomainFiltersOpen(state, action: PayloadAction<{ id: string; open: boolean }>) {
@@ -300,7 +333,8 @@ export const dashboardSlice = createSlice({
     clearDomainFilters(state, action: PayloadAction<string>) {
       const existing = state.components[action.payload]
       if (!isDomainsLikeConfig(existing)) return
-      existing.filters = emptyDomainFilters(existing.type)
+      const defaults = emptyDomainFilters(existing.type)
+      if (!isEqual(existing.filters, defaults)) existing.filters = defaults
     },
 
     setSidebarOpen(state, action: PayloadAction<boolean>) {
@@ -309,18 +343,33 @@ export const dashboardSlice = createSlice({
 
     hydrateFromServer(state, action: PayloadAction<Omit<DashboardState, 'sidebarOpen'>>) {
       const { components, nextId } = action.payload
-      Object.assign(state, action.payload, { sidebarOpen: false })
+      Object.assign(state, action.payload, { layouts: { ...action.payload.layouts }, sidebarOpen: false, history: [] })
       // Older autosaves omitted nextId and could overwrite an existing widget.
       state.nextId = Math.max(
-        nextId,
+        nextId ?? 1,
         ...Object.keys(components).map((id) => Number(/^widget-(\d+)$/.exec(id)?.[1] ?? 0) + 1)
       )
       state.components = Object.fromEntries(
-        Object.entries(components).map(([id, config]) => [
-          id,
-          isDomainsLikeConfig(config) ? { ...config, filters: hydrateDomainFilters(config) } : config,
-        ])
+        Object.entries(components)
+          .filter(([, config]) => isWidgetEnabled(config.type))
+          .map(([id, config]) => [
+            id,
+            isDomainsLikeConfig(config) ? { ...config, filters: hydrateDomainFilters(config) } : config,
+          ])
       )
+      // Remove retired cells at every width, without compacting untouched dashboards.
+      for (const bp of Object.keys(DASHBOARD_COLS) as DashboardBreakpoint[]) {
+        const layout = state.layouts[bp]
+        const visible = layout.filter(({ i }) => Object.hasOwn(state.components, i))
+        if (visible.length !== layout.length) {
+          state.layouts[bp] = compactLayout(layout, visible, DASHBOARD_COLS[bp])
+        }
+      }
+    },
+
+    undoWidgetEdit(state) {
+      const previous = state.history.pop()
+      if (previous) Object.assign(state, previous)
     },
 
     resetDashboard() {
@@ -342,6 +391,16 @@ export const {
   setSidebarOpen,
   hydrateFromServer,
   resetDashboard,
+  undoWidgetEdit,
 } = dashboardSlice.actions
 
-export default dashboardSlice.reducer
+// Reuse immutable references. History belongs only to the current editor and
+// is never included in the API payload or session recovery draft.
+const HISTORY_LIMIT = 30
+export default function dashboardReducer(state: EditorState = initialState, action: UnknownAction): EditorState {
+  const next = dashboardSlice.reducer(state, action)
+  if (hydrateFromServer.match(action) || resetDashboard.match(action) || undoWidgetEdit.match(action)) return next
+  const { layouts, components, nextId, history } = state
+  if (layouts === next.layouts && components === next.components) return next
+  return { ...next, history: [...history.slice(1 - HISTORY_LIMIT), { layouts, components, nextId }] }
+}

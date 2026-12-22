@@ -16,6 +16,7 @@ import type {
 import { cn } from '@/utils/tailwind'
 import { Check, ShortArrow } from 'ethereum-identity-kit'
 import Image from 'next/image'
+import WidgetCategories from './WidgetCategories'
 import { useClickAway } from '@/hooks/useClickAway'
 import { OfferRow, RegistrationRow, SaleRow } from '@/app/analytics/components/AnalyticsRow'
 
@@ -68,6 +69,11 @@ const TopListWidget: React.FC<TopListWidgetProps> = ({ instanceId }) => {
 
   return (
     <div className='flex h-full flex-col'>
+      <WidgetCategories
+        allowAll
+        selected={config.category ? [config.category] : []}
+        onChange={([category = null]) => dispatch(updateComponentConfig({ id: instanceId, patch: { category } }))}
+      />
       {/* Controls */}
       <div className='border-tertiary flex items-center border-b'>
         {/* Period dropdown */}

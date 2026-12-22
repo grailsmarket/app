@@ -162,6 +162,14 @@ export interface AnalyticsRegistrationsResponse {
   }
 }
 
+export interface SalesFloorData {
+  club: string
+  period: '1d' | '7d' | '30d'
+  sales: { date: string; name: string; price_wei: string }[]
+  floor: { date: string; price_wei: string | null }[]
+  truncated: boolean
+}
+
 export interface ChartResponse {
   success: boolean
   data: {

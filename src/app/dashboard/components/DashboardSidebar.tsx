@@ -5,45 +5,10 @@ import { Cross } from 'ethereum-identity-kit'
 import { useAppDispatch, useAppSelector } from '@/state/hooks'
 import { addComponent, setSidebarOpen } from '@/state/reducers/dashboard'
 import { selectDashboardComponents, selectDashboardSidebarOpen } from '@/state/reducers/dashboard/selectors'
-import { MAX_WIDGETS_PER_DASHBOARD, WIDGET_LABELS, type DashboardComponentType } from '@/state/reducers/dashboard/types'
+import { MAX_WIDGETS_PER_DASHBOARD, WIDGET_LABELS, WIDGET_CATEGORIES } from '@/state/reducers/dashboard/types'
 import { useNavbar } from '@/context/navbar'
 import { cn } from '@/utils/tailwind'
 import { widgetMimeType } from './gridLayout'
-
-const WIDGET_CATEGORIES: { label: string; items: DashboardComponentType[] }[] = [
-  {
-    label: 'Market',
-    items: ['domains', 'ai-search', 'activity', 'watchlist'],
-  },
-  {
-    label: 'Lookup',
-    items: ['name-view', 'profile-view'],
-  },
-  {
-    label: 'Personal',
-    items: ['portfolio-summary', 'expiring-domains'],
-  },
-  {
-    label: 'Recent',
-    items: ['recent-sales', 'recent-premium', 'recent-registrations'],
-  },
-  {
-    label: 'Analytics',
-    items: [
-      'top-sales',
-      'top-offers',
-      'top-registrations',
-      'sales-chart',
-      'offers-chart',
-      'registrations-chart',
-      'category-stats',
-    ],
-  },
-  {
-    label: 'Community',
-    items: ['leaderboard', 'holders', 'category-holders', 'twitter-feed', 'comment-feed'],
-  },
-]
 
 const DashboardSidebar = () => {
   const dispatch = useAppDispatch()
@@ -141,14 +106,7 @@ const DashboardSidebar = () => {
                     }}
                     onClick={() => {
                       dispatch(addComponent({ type }))
-                      if (window.matchMedia('(max-width: 1023px)').matches) {
-                        dispatch(setSidebarOpen(false))
-                        requestAnimationFrame(() => {
-                          document
-                            .querySelector('[data-dashboard-widget]:last-child')
-                            ?.scrollIntoView({ block: 'start' })
-                        })
-                      }
+                      dispatch(setSidebarOpen(false))
                     }}
                     className='border-tertiary enabled:hover:border-primary/40 enabled:hover:bg-primary/5 text-md flex min-h-10 cursor-grab items-center justify-between rounded-md border px-3 py-2 font-medium transition-colors select-none active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50'
                   >

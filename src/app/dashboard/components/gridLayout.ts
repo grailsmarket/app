@@ -1,7 +1,17 @@
-import { moveElement, verticalCompactor, type Layout, type LayoutItem } from 'react-grid-layout'
+import {
+  moveElement,
+  noCompactor,
+  verticalCompactor,
+  type Compactor,
+  type Layout,
+  type LayoutItem,
+} from 'react-grid-layout'
+import { getFirstCollision } from 'react-grid-layout/core'
+import { compactLayout } from '@/state/reducers/dashboard/compactLayout'
 import {
   DASHBOARD_BREAKPOINTS,
   DASHBOARD_COLS,
+  isWidgetEnabled,
   DEFAULT_WIDGET_SIZES,
   type DashboardBreakpoint,
   type DashboardComponentType,
@@ -19,14 +29,46 @@ export const gridBreakpoint = (width: number, colOverride: number | null): Dashb
 // widget kind in the MIME type so the preview has the right size while dragging.
 export const widgetMimeType = (type: DashboardComponentType) => `application/x-grails-widget-${type}`
 
-export const draggedWidget = (transfer: DataTransfer | null) =>
-  (Object.keys(DEFAULT_WIDGET_SIZES) as DashboardComponentType[]).find((type) =>
-    transfer?.types.includes(widgetMimeType(type))
+export const draggedWidget = (transfer: Pick<DataTransfer, 'types'> | null) =>
+  (Object.keys(DEFAULT_WIDGET_SIZES) as DashboardComponentType[]).find(
+    (type) => isWidgetEnabled(type) && transfer?.types.includes(widgetMimeType(type))
   )
 
 // Only send the server's layout fields, never transient grid flags or references.
 export const layoutSnapshot = (layout: Layout): LayoutItem[] =>
   layout.map(({ i, x, y, w, h, minW, minH }) => ({ i, x, y, w, h, minW, minH }))
+
+const samePosition = (a: LayoutItem, b?: LayoutItem) => b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
+
+// RGL packs vertically on every render, including after a north resize. Pin
+// the active cell while its neighbours move, or the top snaps back down.
+// Reflow from the original layout on each step so reversing a drag is safe.
+export const dashboardCompactor = (saved: Layout) => {
+  const byId = new Map(saved.map((cell) => [cell.i, cell]))
+  let resizing: string | null = null
+  const compactor: Compactor = {
+    ...verticalCompactor,
+    compact(next, cols) {
+      const resized = resizing && next.find((cell) => cell.i === resizing)
+      if (resized) {
+        if (samePosition(resized, byId.get(resized.i))) return noCompactor.compact(saved, cols)
+        const working = saved.map((cell) => (cell.i === resized.i ? resized : cell))
+        return compactLayout(saved, working, cols, resized.i)
+      }
+
+      // Respect intentional space above a resized widget on reload and Undo.
+      const unchanged = next.length === saved.length && next.every((cell) => samePosition(cell, byId.get(cell.i)))
+      if (unchanged && !next.some((cell) => getFirstCollision(next, cell))) return noCompactor.compact(next, cols)
+      return compactLayout(saved, next, cols)
+    },
+  }
+  return {
+    ...compactor,
+    setResizing(id: string | null) {
+      resizing = id
+    },
+  }
+}
 
 /** Mirror pointer moves/resizes on the keyboard. Vertical moves skip a whole
  * neighbour because the grid would compact a one-row nudge back into place. */
@@ -43,7 +85,10 @@ export const adjustWidget = (layout: Layout, cols: number, id: string, key: stri
   } else {
     const x = Math.max(0, Math.min(cols - item.w, item.x + dx))
     let y = item.y
-    if (dy) {
+    if (dy < 0 && y > 0 && !getFirstCollision(working, { ...item, y: y - 1 })) {
+      // Close an existing gap first. The next Up can swap with a neighbour.
+      y -= 1
+    } else if (dy) {
       const neighbor = working
         .filter((other) => (other.y - item.y) * dy > 0 && other.x < item.x + item.w && other.x + other.w > item.x)
         .sort((a, b) => (a.y - b.y) * dy)[0]
@@ -52,5 +97,5 @@ export const adjustWidget = (layout: Layout, cols: number, id: string, key: stri
     }
     moveElement(working, item, x, y, true, false, 'vertical', cols)
   }
-  return verticalCompactor.compact(working, cols)
+  return compactLayout(layout, working, cols, resize ? id : undefined)
 }

@@ -9,6 +9,7 @@ import { clearDomainFilters, updateDomainFilters } from '@/state/reducers/dashbo
 import FilterDropdown from '@/components/filters/components/FilterDropdown'
 import FilterSelector from '@/components/filters/components/FilterSelector'
 import DatePicker from '@/components/ui/datepicker'
+import { CategoryAvatar } from './WidgetCategories'
 import { useCategories } from '@/components/filters/hooks/useCategories'
 import { localizeNumber } from '@/utils/localizeNumber'
 import { cn } from '@/utils/tailwind'
@@ -65,7 +66,9 @@ const DomainsWidgetFilters = ({ instanceId, filters, relatedSearch }: DomainsWid
 
   const update = (patch: Partial<NameFilters>) => dispatch(updateDomainFilters({ id: instanceId, filters: patch }))
   const selected = filters.categories
-  const firstCategory = categories?.find((c) => c.name === selected[0])?.display_name ?? selected[0]
+  const firstCategory =
+    categories?.find((c) => c.name === selected[0])?.display_name ??
+    (selected.length ? (categoriesLoading ? 'Loading…' : 'Unavailable') : '')
   const categorySummary = selected.length > 1 ? `${firstCategory} +${selected.length - 1}` : firstCategory
 
   return (
@@ -94,7 +97,10 @@ const DomainsWidgetFilters = ({ instanceId, filters, relatedSearch }: DomainsWid
           onClick={() => setShowCategories(true)}
         >
           <span className='text-lg font-medium'>Categories</span>
-          <span className='text-neutral text-md ml-auto truncate font-medium'>{categorySummary}</span>
+          <span className='text-neutral text-md ml-auto flex min-w-0 items-center gap-1.5 font-medium'>
+            {selected[0] && <CategoryAvatar key={selected[0]} name={selected[0]} />}
+            <span className='truncate'>{categorySummary}</span>
+          </span>
           <Image src={arrowDown} alt='' className='-rotate-90' />
         </button>
         <FilterDropdown<StatusType | 'none'>
@@ -346,7 +352,8 @@ const CategoryFilter = ({
                 className='p-lg hover:bg-secondary flex cursor-pointer items-center justify-between gap-2'
                 onClick={toggle}
               >
-                <span className='text-lg font-medium capitalize'>{display_name}</span>
+                <CategoryAvatar name={name} />
+                <span className='text-lg font-medium'>{display_name}</span>
                 <span className='text-neutral ml-auto text-xs font-medium'>{localizeNumber(member_count)}</span>
                 <FilterSelector onClick={toggle} isActive={active} />
               </div>

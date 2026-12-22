@@ -113,13 +113,7 @@ const WatchlistWidget: React.FC<WatchlistWidgetProps> = ({ instanceId }) => {
         ) : config.viewType === 'grid' ? (
           <div className='grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-2'>
             {domains.map((domain, index) => (
-              <Card
-                key={domain.name}
-                domain={domain}
-                watchlistId={domain.watchlist_record_id ?? undefined}
-                index={index}
-                allDomains={domains}
-              />
+              <Card key={domain.name} domain={domain} index={index} allDomains={domains} />
             ))}
             {Array.from({ length: loadingRows }, (_, i) => (
               <LoadingCard key={i} />

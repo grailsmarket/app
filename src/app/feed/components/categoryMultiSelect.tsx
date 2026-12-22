@@ -22,15 +22,18 @@ const CategoryMultiSelect: React.FC<CategoryMultiSelectProps> = ({ selectedClubs
   const [isOpen, setIsOpen] = useState(false)
   const [prefetch, setPrefetch] = useState(false)
   const needsCategoriesData = isOpen || prefetch || selectedClubs.length === 1
-  const { categories } = useCategories({ enabled: needsCategoriesData })
+  const { categories, categoriesLoading } = useCategories({ enabled: needsCategoriesData })
   const dropdownRef = useClickAway(() => setIsOpen(false))
 
   const label = useMemo(() => {
     if (selectedClubs.length === 0) return 'All Categories'
     if (selectedClubs.length === 1)
-      return categories?.find((category) => category.name === selectedClubs[0])?.display_name ?? selectedClubs[0]
+      return (
+        categories?.find((category) => category.name === selectedClubs[0])?.display_name ??
+        (categoriesLoading ? 'Loading category…' : 'Category unavailable')
+      )
     return `${selectedClubs.length} Categories`
-  }, [categories, selectedClubs])
+  }, [categories, categoriesLoading, selectedClubs])
 
   const toggleCategory = (categoryName: string) => {
     if (selectedClubs.includes(categoryName)) {
@@ -61,7 +64,7 @@ const CategoryMultiSelect: React.FC<CategoryMultiSelectProps> = ({ selectedClubs
                   key={club}
                   src={getCategoryDetails(club).avatar}
                   unoptimized={API_URL.startsWith('http:')}
-                  alt={club}
+                  alt=''
                   width={20}
                   height={20}
                   className='border-background h-5 w-5 rounded-full border'

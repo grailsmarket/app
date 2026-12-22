@@ -1,17 +1,14 @@
 'use client'
 
-import React, { useCallback, useRef, useState } from 'react'
+import React, { useCallback, useRef } from 'react'
 import { useAppDispatch, useAppSelector } from '@/state/hooks'
 import { updateComponentConfig } from '@/state/reducers/dashboard'
 import { selectCategoryHoldersConfig } from '@/state/reducers/dashboard/selectors'
 import { useHolders } from '@/app/categories/[category]/hooks/useHolders'
-import { useCategories } from '@/components/filters/hooks/useCategories'
-import { useClickAway } from '@/hooks/useClickAway'
+import WidgetCategories from './WidgetCategories'
 import HolderRow from '@/app/categories/[category]/components/holderRow'
 import type { Holder } from '@/api/holders'
 import LoadingCell from '@/components/ui/loadingCell'
-import { cn } from '@/utils/tailwind'
-import { Check, ShortArrow } from 'ethereum-identity-kit'
 
 interface CategoryHoldersWidgetProps {
   instanceId: string
@@ -30,13 +27,7 @@ const LoadingRow = () => (
 const CategoryHoldersWidget: React.FC<CategoryHoldersWidgetProps> = ({ instanceId }) => {
   const dispatch = useAppDispatch()
   const config = useAppSelector((state) => selectCategoryHoldersConfig(state, instanceId))
-  const { categories } = useCategories()
   const scrollRef = useRef<HTMLDivElement>(null)
-  const [isCategoryOpen, setIsCategoryOpen] = useState(false)
-
-  const categoryDropdownRef = useClickAway<HTMLDivElement>(() => {
-    setIsCategoryOpen(false)
-  })
 
   const { holders, isLoading, isFetchingNextPage, fetchNextPage, hasNextPage } = useHolders(config?.category ?? '')
 
@@ -48,43 +39,14 @@ const CategoryHoldersWidget: React.FC<CategoryHoldersWidgetProps> = ({ instanceI
     }
   }, [hasNextPage, isFetchingNextPage, fetchNextPage])
 
-  const setCategory = useCallback(
-    (category: string | null) => {
-      dispatch(updateComponentConfig({ id: instanceId, patch: { category } }))
-      setIsCategoryOpen(false)
-    },
-    [dispatch, instanceId]
-  )
-
   if (!config) return null
 
   return (
     <div className='flex h-full flex-col'>
-      <div className='border-tertiary flex items-center border-b'>
-        <div ref={categoryDropdownRef} className='relative w-full'>
-          <button
-            onClick={() => setIsCategoryOpen(!isCategoryOpen)}
-            className='hover:bg-secondary flex h-10 w-full cursor-pointer items-center justify-between px-3 transition-colors'
-          >
-            <p className='max-w-[90%] truncate text-lg'>{config.category ?? 'Select a category'}</p>
-            <ShortArrow className={cn('h-3 w-3 transition-transform', isCategoryOpen ? 'rotate-0' : 'rotate-180')} />
-          </button>
-          {isCategoryOpen && (
-            <div className='border-tertiary bg-background absolute top-11 left-0 z-10 flex max-h-36 w-full flex-col overflow-y-auto rounded-md border-2 shadow-lg'>
-              {categories?.map((cat) => (
-                <button
-                  key={cat.name}
-                  onClick={() => setCategory(cat.name)}
-                  className='hover:bg-secondary flex cursor-pointer items-center justify-between px-3 py-2 text-lg font-medium transition-colors'
-                >
-                  <p>{cat.name}</p>
-                  {config.category === cat.name && <Check className='text-primary h-4 w-4' />}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      <WidgetCategories
+        selected={config.category ? [config.category] : []}
+        onChange={([category]) => dispatch(updateComponentConfig({ id: instanceId, patch: { category } }))}
+      />
 
       <div ref={scrollRef} onScroll={handleScroll} className='@container flex-1 overflow-y-auto'>
         {!config.category ? (

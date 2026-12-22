@@ -1,5 +1,6 @@
 import { API_URL } from '@/constants/api'
 import type { APIResponseType } from '@/types/api'
+import { serializeDashboard } from './serialize'
 import { authFetch } from '../authFetch'
 import { checkAuthentication } from '../siwe/checkAuthentication'
 import {
@@ -27,7 +28,7 @@ export async function openDashboardSession(owner: string) {
 
   async function request<T>(method: string, id?: number | string, payload?: DashboardPatch): Promise<T> {
     if (sessionCookie() !== token) throw new Error('Your session changed. Sign in again to continue.')
-    const body = payload && JSON.stringify(payload)
+    const body = payload && serializeDashboard(payload)
     const response = await authFetch(id === undefined ? endpoint : `${endpoint}/${id}`, {
       method,
       cache: 'no-store',

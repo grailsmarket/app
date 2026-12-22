@@ -6,11 +6,13 @@ import { NameFilters } from '@/types/filters/name'
 // ── Component types ─────────────────────────────────────────────
 export type DashboardComponentType =
   | 'domains'
+  | 'premium'
   | 'ai-search'
   | 'top-sales'
   | 'top-offers'
   | 'top-registrations'
   | 'sales-chart'
+  | 'sales-floor-chart'
   | 'offers-chart'
   | 'registrations-chart'
   | 'holders'
@@ -29,12 +31,47 @@ export type DashboardComponentType =
   | 'twitter-feed'
   | 'comment-feed'
 
+// Saved layouts may still contain retired types. Only the current catalog
+// can be added, loaded into an editor or shown on shared dashboards.
+export const WIDGET_CATEGORIES: { label: string; items: DashboardComponentType[] }[] = [
+  {
+    label: 'Market',
+    items: ['domains', 'premium', 'activity', 'watchlist'],
+  },
+  {
+    label: 'Lookup',
+    items: ['name-view', 'profile-view'],
+  },
+  {
+    label: 'Personal',
+    items: ['portfolio-summary', 'expiring-domains'],
+  },
+  {
+    label: 'Analytics',
+    items: [
+      'top-sales',
+      'top-offers',
+      'top-registrations',
+      'sales-chart',
+      'sales-floor-chart',
+      'offers-chart',
+      'registrations-chart',
+      'category-stats',
+    ],
+  },
+  {
+    label: 'Community',
+    items: ['leaderboard', 'holders', 'category-holders', 'comment-feed'],
+  },
+]
+
+const enabledWidgets = new Set(WIDGET_CATEGORIES.flatMap(({ items }) => items))
+export const isWidgetEnabled = (type: DashboardComponentType) => enabledWidgets.has(type)
+
 // ── Per-instance configs ────────────────────────────────────────
-// `domains` and `ai-search` share an instance shape — they differ only in
-// their default `filters.aiSearch` value, which routes the search request
-// to the AI semantic endpoint.
+// Domain widgets use the same controls with different default filters.
 export type DomainsInstanceConfig = {
-  type: 'domains' | 'ai-search'
+  type: 'domains' | 'premium' | 'ai-search'
   name: string
   viewType: 'grid' | 'list'
   filters: NameFilters & { aiSearch?: boolean }
@@ -53,6 +90,13 @@ export type AnalyticsChartInstanceConfig = {
   type: 'sales-chart' | 'offers-chart' | 'registrations-chart'
   name: string
   period: AnalyticsPeriod
+  category: string | null
+}
+
+export type SalesFloorInstanceConfig = {
+  type: 'sales-floor-chart'
+  name: string
+  period: '24h' | '7d' | '30d'
   category: string | null
 }
 
@@ -147,6 +191,7 @@ export type DashboardComponentConfig =
   | DomainsInstanceConfig
   | AnalyticsListInstanceConfig
   | AnalyticsChartInstanceConfig
+  | SalesFloorInstanceConfig
   | HoldersInstanceConfig
   | LeaderboardInstanceConfig
   | ActivityInstanceConfig
@@ -203,10 +248,12 @@ export const DEFAULT_WIDGET_SIZES: Record<
   { w: number; h: number; minW: number; minH: number }
 > = {
   domains: { w: 2, h: 5, minW: 1, minH: 4 },
+  premium: { w: 2, h: 5, minW: 1, minH: 4 },
   'ai-search': { w: 2, h: 5, minW: 1, minH: 4 },
   'top-sales': { w: 1, h: 3, minW: 1, minH: 2 },
   'top-offers': { w: 1, h: 3, minW: 1, minH: 2 },
   'top-registrations': { w: 1, h: 3, minW: 1, minH: 2 },
+  'sales-floor-chart': { w: 2, h: 4, minW: 1, minH: 3 },
   'sales-chart': { w: 2, h: 3, minW: 1, minH: 2 },
   'offers-chart': { w: 2, h: 3, minW: 1, minH: 2 },
   'registrations-chart': { w: 2, h: 3, minW: 1, minH: 2 },
@@ -230,11 +277,13 @@ export const DEFAULT_WIDGET_SIZES: Record<
 // Human-readable labels
 export const WIDGET_LABELS: Record<DashboardComponentType, string> = {
   domains: 'Domains',
+  premium: 'Premium',
   'ai-search': 'AI Search',
   'top-sales': 'Top Sales',
   'top-offers': 'Top Offers',
   'top-registrations': 'Top Registrations',
   'sales-chart': 'Sales Chart',
+  'sales-floor-chart': 'Sales & Floor Price',
   'offers-chart': 'Offers Chart',
   'registrations-chart': 'Registrations Chart',
   holders: 'Holders',

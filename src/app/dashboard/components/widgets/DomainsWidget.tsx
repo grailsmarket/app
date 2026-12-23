@@ -225,9 +225,7 @@ const DomainsWidget = ({ instanceId, shared }: { instanceId: string; shared: boo
               {needsSearch ? 'Enter at least two characters to find related names.' : 'No domains found'}
             </div>
           ) : (
-            <div
-              className={isGrid ? 'grid grid-cols-[repeat(auto-fill,minmax(min(190px,100%),1fr))] gap-2' : 'text-sm'}
-            >
+            <div className={isGrid ? 'dashboard-domain-grid' : 'text-sm'}>
               {domains.map((domain, index) =>
                 isGrid ? (
                   <Card key={domain.name} domain={domain} index={index} allDomains={domains} />

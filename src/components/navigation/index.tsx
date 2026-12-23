@@ -133,8 +133,8 @@ const Navigation = ({ showInfo }: { showInfo: boolean }) => {
         !effectiveVisibility ? '-translate-y-full' : 'translate-y-0'
       )}
     >
-      <nav className='bg-background max-w-app px-md md:px-lg lg:px-xl relative z-30 mx-auto flex h-full items-center justify-between'>
-        <div onMouseEnter={prefetchDropdownData} className='flex min-w-0 items-center gap-2 md:gap-4'>
+      <nav className='bg-background max-w-app px-md md:px-lg xl:px-xl relative z-30 mx-auto flex h-full items-center justify-between'>
+        <div onMouseEnter={prefetchDropdownData} className='flex min-w-0 items-center gap-2 md:gap-3 xl:gap-4'>
           <Link
             href='/'
             onMouseEnter={() => {
@@ -161,10 +161,10 @@ const Navigation = ({ showInfo }: { showInfo: boolean }) => {
             />
           </Link>
           <div className='hidden lg:block'>
-            <Searchbar onSearch={() => {}} className='h-10 w-48' placeholder='Search (type /)' />
+            <Searchbar onSearch={() => {}} className='h-10 w-44' placeholder='Search (type /)' />
           </div>
           <Pages
-            className='hidden md:flex'
+            className='hidden md:flex md:max-xl:gap-3 md:max-xl:text-lg'
             setDropdownOption={handleDropdownOption}
             dropdownOption={dropdownOption}
             onClick={() => {
@@ -175,13 +175,19 @@ const Navigation = ({ showInfo }: { showInfo: boolean }) => {
           {showWinterTheme && <SnowBorder />}
         </div>
         <div
-          className='flex min-w-0 items-center justify-end gap-3 md:gap-4'
+          className={cn(
+            'flex min-w-0 items-center justify-end gap-3 xl:gap-4',
+            'md:max-lg:[&_.sign-in-button-content]:px-3! lg:max-xl:[&_.signed-in-user-profile-name]:max-w-24!',
+            // The kit renders the name or its loading placeholder between the avatar and arrow.
+            // Keep the name as the wallet button's accessible label.
+            'md:max-lg:[&_.signed-in-user-profile-content>:nth-child(2)]:sr-only!'
+          )}
           onMouseEnter={() => {
             setPreviousDropdownOption(dropdownOption)
             handleDropdownOption(null)
           }}
         >
-          <div className='flex min-w-0 items-center gap-3 md:gap-4'>
+          <div className='flex min-w-0 items-center gap-3 xl:gap-4'>
             <SearchIcon />
             <Cart />
             <Chats />

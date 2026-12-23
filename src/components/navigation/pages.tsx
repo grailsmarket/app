@@ -59,6 +59,7 @@ const Pages = ({ className, onClick, setDropdownOption, dropdownOption }: PagesP
     }
   }, [])
 
+  const isDashboardPage = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
   const isPortfolioPage = pathname === `/profile/${userAddress}` || pathname === `/profile/${ensProfile?.name}`
 
   return (
@@ -131,6 +132,19 @@ const Pages = ({ className, onClick, setDropdownOption, dropdownOption }: PagesP
         onClick={onClick}
       >
         Categories
+      </Link>
+      <Link
+        href='/dashboard'
+        aria-current={isDashboardPage ? 'page' : undefined}
+        className={cn(
+          'hover-underline font-medium transition-all',
+          isDashboardPage ? 'text-primary active font-bold!' : 'text-foreground opacity-80 hover:opacity-100'
+        )}
+        onMouseEnter={() => handleMouseEnter(null)}
+        onMouseLeave={handleMouseLeave}
+        onClick={onClick}
+      >
+        Dashboard
       </Link>
       <button
         type='button'

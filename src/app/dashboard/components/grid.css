@@ -1,3 +1,19 @@
+/* Match the marketplace card height for both results and loading placeholders. */
+.dashboard-domain-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  grid-auto-rows: 368px;
+  gap: 8px;
+}
+
+/* Below two columns, the square image can grow to 340px instead of 210px.
+   Keep the same 158px for actions, details and the owner row. */
+@container app (width < 388px) {
+  .dashboard-domain-grid {
+    grid-auto-rows: calc(min(100cqw, 340px) + 158px);
+  }
+}
+
 .dashboard-grid .react-grid-item.react-grid-placeholder {
   background: var(--primary);
   border-radius: var(--radius-lg);

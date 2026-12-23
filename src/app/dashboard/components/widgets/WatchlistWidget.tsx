@@ -98,7 +98,7 @@ const WatchlistWidget: React.FC<WatchlistWidgetProps> = ({ instanceId }) => {
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className={cn('flex-1 overflow-y-auto p-2', config.viewType === 'list' && 'p-0')}
+        className={cn('flex-1 overflow-y-auto p-2', config.viewType === 'list' ? 'p-0' : '@container/app')}
       >
         {!isAuthed ? (
           <div className='text-neutral flex h-full items-center justify-center px-4 text-center text-sm'>
@@ -111,7 +111,7 @@ const WatchlistWidget: React.FC<WatchlistWidgetProps> = ({ instanceId }) => {
         ) : !loadingRows && domains.length === 0 ? (
           <div className='text-neutral flex h-full items-center justify-center text-sm'>Your watchlist is empty.</div>
         ) : config.viewType === 'grid' ? (
-          <div className='grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-2'>
+          <div className='dashboard-domain-grid'>
             {domains.map((domain, index) => (
               <Card key={domain.name} domain={domain} index={index} allDomains={domains} />
             ))}

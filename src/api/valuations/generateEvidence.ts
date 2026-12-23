@@ -1,4 +1,6 @@
 import { authFetch } from '@/api/authFetch'
+import { ValuationEvidenceRequestError } from '@/constants/valuations'
+import { config } from '@/lib/config'
 import type {
   ValuationEvidenceRequest,
   ValuationEvidenceResult,
@@ -25,6 +27,10 @@ export const generateValuationEvidence = async ({
   onProgress,
   signal,
 }: GenerateValuationEvidenceProps): Promise<ValuationEvidenceResult> => {
+  if (!config.aiFeaturesEnabled) {
+    throw new ValuationEvidenceRequestError('Valuations are disabled', 404, 'FEATURE_DISABLED')
+  }
+
   const response = await authFetch(valuationEvidenceUrl(name), {
     method: 'POST',
     signal,

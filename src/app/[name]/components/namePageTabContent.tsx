@@ -8,6 +8,7 @@ import Register from './register'
 import Metadata from './metadata'
 import Roles from './roles'
 import SecondaryDetails from './secondaryDetails'
+import { config } from '@/lib/config'
 import ValuationPanel from './valuation'
 import { DomainOfferType, MarketplaceDomainType, RegistrationStatus } from '@/types/domains'
 import { MetadataType, RolesType } from '@/types/api'
@@ -65,6 +66,7 @@ const NamePageTabContent: React.FC<Props> = ({
     case 'activity':
       return <ActivityPanel name={name} />
     case 'valuation':
+      if (!config.aiFeaturesEnabled) return null
       return <ValuationPanel key={`valuation-${name}`} name={name} ownerAddress={nameDetails?.owner} />
     case 'details':
       return (

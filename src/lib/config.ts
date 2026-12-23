@@ -65,6 +65,7 @@ const configSchema = z.object({
 
   useConduit: z.boolean(),
   canClaimPoap: z.boolean(),
+  aiFeaturesEnabled: z.boolean(),
 
   wethAddress: address(),
   usdcAddress: address(),
@@ -134,6 +135,7 @@ export const config = configSchema.parse({
   // Boolean('false') is true, so compare the strings (USE_CONDUIT defaulted to on before this config)
   useConduit: process.env.NEXT_PUBLIC_USE_CONDUIT !== 'false',
   canClaimPoap: process.env.NEXT_PUBLIC_CAN_CLAIM_POAP === 'true',
+  aiFeaturesEnabled: process.env.NEXT_PUBLIC_ENABLE_AI_FEATURES === 'true',
 
   // Tokens
   wethAddress: process.env.NEXT_PUBLIC_WETH_ADDRESS,

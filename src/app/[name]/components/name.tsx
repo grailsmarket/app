@@ -10,6 +10,7 @@ import Categories from './categories'
 import KeywordMetrics from './keywordMetrics'
 import CommentsPanel from './commentsPanel'
 import NamePageTabContent from './namePageTabContent'
+import { config } from '@/lib/config'
 import SimilarNames from './similarNames'
 import { cn } from '@/utils/tailwind'
 import CompromisedBanner from '@/components/compromised/compromisedBanner'
@@ -20,12 +21,14 @@ interface Props {
   name: string
 }
 
-const NAME_PAGE_TABS = [
+const ALL_NAME_PAGE_TABS = [
   { label: 'Market', value: 'market' },
   { label: 'Activity', value: 'activity' },
   { label: 'Valuation', value: 'valuation' },
   { label: 'Details', value: 'details' },
 ] as const
+
+const NAME_PAGE_TABS = ALL_NAME_PAGE_TABS.filter((tab) => tab.value !== 'valuation' || config.aiFeaturesEnabled)
 
 export type NamePageTab = (typeof NAME_PAGE_TABS)[number]['value']
 
@@ -181,9 +184,11 @@ const NamePage: React.FC<Props> = ({ name }) => {
           <div className='border-tertiary flex w-full flex-col @[64rem]/app:border-t-2 @[64rem]/app:pt-4'>
             <CommentsPanel name={name} nameDetails={nameDetails} />
           </div>
-          <div className='border-tertiary flex w-full flex-col'>
-            <SimilarNames name={name} />
-          </div>
+          {config.aiFeaturesEnabled && (
+            <div className='border-tertiary flex w-full flex-col'>
+              <SimilarNames name={name} />
+            </div>
+          )}
         </div>
       </div>
     </div>

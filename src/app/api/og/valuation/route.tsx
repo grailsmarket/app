@@ -6,7 +6,7 @@ import { beautifyName } from '@/lib/ens'
 import { toSteppedPercent } from '@/utils/metrics'
 import { getEtherPrice } from '@/utils/web3/getEtherPrice'
 import { computeAxisMax, heatBellSamples, niceStep, OUTLIER_MULT } from '@/utils/valuation/plotMath'
-import { API_URL } from '@/constants/api'
+import { fetchCachedValuationEvidence } from '@/api/valuations/fetchEvidence'
 import type { ValuationEvidenceResult } from '@/types/valuation'
 import { getInterFonts } from '../_lib/inter'
 
@@ -385,31 +385,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Name is required' }, { status: 400 })
     }
 
-    // Returns null ONLY for a definitive "no valuation": not generated yet (401),
-    // feature disabled (404) or an ineligible name (400). A transient backend
-    // failure throws, so we can answer 502 instead of a misleading "no valuation" 404.
-    const getValuation = async (): Promise<ValuationEvidenceResult | null> => {
-      const res = await fetch(`${API_URL}/valuations/${encodeURIComponent(name)}/evidence`, {
-        method: 'POST',
-        headers: { Accept: 'application/json' },
-      })
-      if (res.status === 401 || res.status === 404 || res.status === 400) return null
-      if (!res.ok) throw new Error(`valuation backend responded ${res.status}`)
-      const json = (await res.json().catch(() => null)) as {
-        success?: boolean
-        data?: ValuationEvidenceResult
-      } | null
-      if (!json?.success || !json.data) return null
-      return json.data
-    }
-
     // Only generate an image for names that already have a valuation. This is an
     // unauthenticated cache "peek" (never triggers a generation); when no cached
     // valuation exists we 404 rather than render a placeholder image. A transient
     // upstream failure answers 502 so a backend hiccup isn't cached as a 404.
     let valuation: ValuationEvidenceResult | null
     try {
-      valuation = await getValuation()
+      valuation = await fetchCachedValuationEvidence({ name })
     } catch (error) {
       console.error('Error fetching valuation evidence:', error)
       return NextResponse.json({ error: 'Valuation is temporarily unavailable' }, { status: 502 })

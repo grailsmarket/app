@@ -1,4 +1,5 @@
 import { ValuationEvidenceRequestError } from '@/constants/valuations'
+import { config } from '@/lib/config'
 import { ValuationEvidenceApiResponse, ValuationEvidenceResult } from '@/types/valuation'
 import { valuationEvidenceUrl } from '@/utils/valuation/evidence'
 
@@ -11,6 +12,8 @@ export const fetchCachedValuationEvidence = async ({
   name,
   signal,
 }: FetchCachedValuationEvidenceProps): Promise<ValuationEvidenceResult | null> => {
+  if (!config.aiFeaturesEnabled) return null
+
   const response = await fetch(valuationEvidenceUrl(name), {
     method: 'POST',
     mode: 'cors',

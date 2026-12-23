@@ -1,5 +1,6 @@
 import { authFetch } from '@/api/authFetch'
 import { API_URL } from '@/constants/api'
+import { config } from '@/lib/config'
 import { normalizeName } from '@/lib/ens'
 import { APIResponseType } from '@/types/api'
 
@@ -17,6 +18,8 @@ export const getRecommendations = async ({
   name,
   isAuthenticated = false,
 }: GetRecommendationsOptions): Promise<RecommendationsResult> => {
+  if (!config.aiFeaturesEnabled) return { status: 'empty', suggestions: [] }
+
   try {
     const normalizedName = normalizeName(name).replace('.eth', '')
     const fetchFunction = isAuthenticated ? authFetch : fetch

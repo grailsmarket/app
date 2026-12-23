@@ -6,6 +6,7 @@ import { DomainListingType, MarketplaceDomainType, RegistrationStatus } from '@/
 import { SOURCE_ICONS } from '@/constants/domains/sources'
 import { REGISTERED, UNKNOWN, UNREGISTERED } from '@/constants/domains/registrationStatuses'
 import { TOKENS } from '@/constants/web3/tokens'
+import { config } from '@/lib/config'
 import { beautifyName } from '@/lib/ens'
 import { formatPrice } from '@/utils/formatPrice'
 import { getCategoryDetails } from '@/utils/getCategoryDetails'
@@ -104,7 +105,12 @@ export default function ServerPanels({ name, nameDetails }: ServerPanelsProps) {
             <ServerRegisterSummary nameDetails={nameDetails} registrationStatus={registrationStatus} />
           )}
           <ServerClientOnlyPlaceholder title='Comments' description='Comments load in the interactive app.' />
-          <ServerClientOnlyPlaceholder title='Recommended' description='Recommendations load in the interactive app.' />
+          {config.aiFeaturesEnabled && (
+            <ServerClientOnlyPlaceholder
+              title='Recommended'
+              description='Recommendations load in the interactive app.'
+            />
+          )}
         </div>
       </div>
     </div>

@@ -24,6 +24,7 @@ import { selectBulkRenewalModal, setBulkRenewalModalOpen } from '@/state/reducer
 import TransferModal from '@/components/modal/transfer/transferModal'
 import { selectTransferModal, setTransferModalOpen } from '@/state/reducers/modals/transferModal'
 import RegistrationModal from '@/components/modal/registration'
+import { config } from '@/lib/config'
 import ShareModal from '@/components/modal/share/shareModal'
 import { selectShareModal, setShareModalOpen } from '@/state/reducers/modals/shareModal'
 import EditRecordsModal from '@/components/modal/records/editRecordsModal'
@@ -79,7 +80,7 @@ const Modals: React.FC = () => {
   const { open: bulkRenewalModalOpen } = useAppSelector(selectBulkRenewalModal)
   const { open: transferModalOpen, domains: transferModalDomains } = useAppSelector(selectTransferModal)
   const {
-    open: shareModalOpen,
+    open: shareRequested,
     type: shareModalType,
     listing: shareModalListing,
     offer: shareModalOffer,
@@ -111,6 +112,8 @@ const Modals: React.FC = () => {
     anniversaryNft.open &&
     authStatus === 'authenticated' &&
     anniversaryNft.claim?.address.toLowerCase() === userAddress?.toLowerCase()
+
+  const shareModalOpen = shareRequested && (shareModalType !== 'valuation' || config.aiFeaturesEnabled)
 
   const anyModalOpen =
     makeOfferModalOpen ||

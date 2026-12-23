@@ -228,7 +228,7 @@ const AuthenticatedDashboard = ({
       <div
         className={cn(
           'border-tertiary bg-background sticky z-20 border-b-2 transition-[top] duration-300',
-          isNavbarVisible ? 'top-14 md:top-[72px]' : 'top-0'
+          isNavbarVisible ? 'top-14 md:top-18' : 'top-0'
         )}
       >
         <div className='flex min-h-12 items-stretch justify-between md:min-h-14'>

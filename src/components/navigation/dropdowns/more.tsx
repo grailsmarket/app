@@ -3,7 +3,6 @@
 import React from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import dashboardIcon from 'public/icons/grid-primary.svg'
 import analyticsIcon from 'public/icons/analytics-primary.svg'
 import trophyIcon from 'public/icons/trophy-primary.svg'
 import activityIcon from 'public/icons/activity-primary.svg'
@@ -64,18 +63,14 @@ const More: React.FC<MoreProps> = ({ setDropdownOption, previousDropdownOption }
       href: '/feed',
       onClick: () => setDropdownOption(null),
     },
-    {
-      title: 'Dashboard',
-      description: 'Explore dashboards or create your own.',
-      icon: <Image src={dashboardIcon} alt='' width={24} height={24} />,
-      href: '/dashboard',
-      onClick: () => setDropdownOption(null),
-    },
   ]
+
+  // The top-level Dashboard link is hidden below md.
+  const mobileCards = [...cards, { title: 'Dashboard', href: '/dashboard', onClick: () => setDropdownOption(null) }]
 
   return (
     <div className='mx-auto flex w-full flex-col gap-4 overflow-hidden transition-all duration-300 md:flex-row md:justify-center'>
-      <div className='py-xl hidden w-full grid-cols-3 gap-4 md:grid 2xl:grid-cols-6'>
+      <div className='py-xl hidden w-full grid-cols-3 gap-4 md:grid 2xl:grid-cols-5'>
         {cards.map((card, index) => (
           <Link
             key={card.title}
@@ -93,7 +88,7 @@ const More: React.FC<MoreProps> = ({ setDropdownOption, previousDropdownOption }
         ))}
       </div>
       <div className='flex flex-col gap-0 md:hidden'>
-        {cards.map((card, index) => (
+        {mobileCards.map((card, index) => (
           <Link
             key={card.title}
             href={card.href}

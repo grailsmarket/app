@@ -91,7 +91,7 @@ const DashboardComponentWrapper: React.FC<DashboardComponentWrapperProps> = ({
             role='group'
             aria-label={`Move ${displayName} with arrow keys. Hold Shift to resize.`}
             title='Drag or use arrow keys to move. Hold Shift and use arrow keys to resize.'
-            className='text-neutral hover:text-primary shrink-0 rounded p-1.5'
+            className='text-neutral hover:text-primary z-10 shrink-0 rounded p-1.5'
             onKeyDown={(event) => {
               if (!event.key.startsWith('Arrow') || event.metaKey || event.ctrlKey || event.altKey) return
               event.preventDefault()
@@ -145,7 +145,7 @@ const DashboardComponentWrapper: React.FC<DashboardComponentWrapperProps> = ({
               if (config && hasCustomSettings(config)) removalDialog.current?.showModal()
               else remove()
             }}
-            className='text-neutral ml-auto shrink-0 cursor-pointer rounded p-2.5 transition-colors hover:bg-white/10 hover:text-white'
+            className='text-neutral z-10 ml-auto shrink-0 cursor-pointer rounded p-2.5 transition-colors hover:bg-white/10 hover:text-white'
           >
             <Cross className='h-3 w-3' />
           </button>

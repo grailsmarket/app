@@ -19,7 +19,7 @@ export default function ChartControls({ category, period, allowAll = false, onCh
         selected={category ? [category] : []}
         onChange={([category = null]) => onChange({ category })}
       />
-      <div className='border-tertiary hover:bg-secondary relative shrink-0 border-l'>
+      <div className='border-tertiary hover:bg-secondary relative min-w-26 shrink-0 border-l'>
         <select
           aria-label='Timeframe'
           value={period}

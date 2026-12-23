@@ -116,7 +116,7 @@ const DomainsWidget = ({ instanceId, shared }: { instanceId: string; shared: boo
           onKeyDown={(e) => {
             if (e.key === 'Escape') setSortOpen(false)
           }}
-          className='border-tertiary relative z-30 order-last flex w-full items-center border-t @[32rem]/domains:order-none @[32rem]/domains:w-64 @[32rem]/domains:border-t-0'
+          className='border-tertiary relative z-30 order-last flex w-full items-center border-t @[32rem]/domains:order-0 @[32rem]/domains:w-64 @[32rem]/domains:border-t-0'
         >
           <button
             aria-expanded={sortOpen}

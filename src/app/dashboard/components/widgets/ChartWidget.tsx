@@ -41,7 +41,7 @@ const ChartWidget: React.FC<ChartWidgetProps> = ({ instanceId }) => {
         {isError ? (
           <div className='text-neutral flex h-full items-center justify-center text-sm'>Could not load chart.</div>
         ) : (
-          <AnalyticsChart title={title} data={chartData} source='all' isLoading={isLoading} />
+          <AnalyticsChart title={title} hideTitle data={chartData} source='all' isLoading={isLoading} />
         )}
       </div>
     </div>

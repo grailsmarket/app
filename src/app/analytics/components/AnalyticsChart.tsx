@@ -10,10 +10,10 @@ interface AnalyticsChartProps {
   data?: ChartDataPoint[]
   source: AnalyticsSource
   isLoading: boolean
-  showTitle?: boolean
+  hideTitle?: boolean
 }
 
-const AnalyticsChart: React.FC<AnalyticsChartProps> = ({ title, data, source, isLoading, showTitle = true }) => {
+const AnalyticsChart: React.FC<AnalyticsChartProps> = ({ title, data, source, isLoading, hideTitle }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const tooltipRef = useRef<HTMLDivElement>(null)
@@ -195,7 +195,7 @@ const AnalyticsChart: React.FC<AnalyticsChartProps> = ({ title, data, source, is
       })
   }, [chartData, dimensions])
 
-  const chartTitle = showTitle && (
+  const chartTitle = !hideTitle && (
     <div className='bg-secondary px-2 py-3 @[40rem]/app:px-4 @[80rem]/app:bg-transparent @[80rem]/app:pb-0'>
       <h3 className='text-xl font-bold'>{title}</h3>
     </div>

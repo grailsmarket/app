@@ -25,7 +25,11 @@ interface FetchDomainsOptions {
   signal?: AbortSignal
   showUniqueSeller?: boolean
   resolveIdentifiers?: boolean
+  relatedSearch?: boolean
+  throwOnError?: boolean
 }
+
+export class RelatedSearchAuthError extends Error {}
 
 export const API_STATUS_FILTER_OPTIONS = {
   Registered: 'registered',
@@ -93,6 +97,8 @@ export const fetchDomains = async ({
   signal,
   showUniqueSeller = false,
   resolveIdentifiers = false,
+  relatedSearch = false,
+  throwOnError = false,
 }: FetchDomainsOptions) => {
   try {
     const isBulkSearching = searchTerm.replaceAll(' ', ',').split(',').length > 1
@@ -201,7 +207,10 @@ export const fetchDomains = async ({
       }
     }
 
-    const search = normalizeName(searchTerm.replace('.eth', '').toLowerCase().trim())
+    // Related search accepts phrases. ENS normalization would remove their spaces.
+    const search = relatedSearch
+      ? encodeURIComponent(searchTerm)
+      : normalizeName(searchTerm.replace('.eth', '').toLowerCase().trim())
     const statusFilter = filters.status.filter(
       (status) => API_STATUS_FILTER_OPTIONS[status as keyof typeof API_STATUS_FILTER_OPTIONS]
     )
@@ -276,9 +285,11 @@ export const fetchDomains = async ({
 
     const fetchFunction = isAuthenticated ? authFetch : fetch
 
-    const res = await fetchFunction(`${API_URL}/search?${paramString}`, {
+    const endpoint = relatedSearch ? 'ai/search/related' : 'search'
+    const res = await fetchFunction(`${API_URL}/${endpoint}?${paramString}`, {
       method: 'GET',
       mode: 'cors',
+      ...(relatedSearch && !isAuthenticated && { credentials: 'omit' }),
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
@@ -286,11 +297,14 @@ export const fetchDomains = async ({
       signal,
     })
 
+    // Cached related searches are public. Generating new suggestions requires sign-in.
+    if (relatedSearch && throwOnError && res.status === 401) throw new RelatedSearchAuthError()
     const json = (await res.json()) as APIResponseType<{
       names: MarketplaceDomainType[]
       results: MarketplaceDomainType[]
       pagination: PaginationType
     }>
+    if (throwOnError && (!res.ok || !json.success)) throw new Error(json.error?.message || 'Search failed')
     const domains = json.data.names || json.data.results
 
     const areExcludingFiltersPresent =
@@ -333,7 +347,7 @@ export const fetchDomains = async ({
       filters.status.length > 0 ||
       filters.sort !== null
 
-    if (pageParam === 1) {
+    if (pageParam === 1 && !relatedSearch) {
       if (isBulkSearching) {
         const names = search.split(',')
         for (const name of names) {
@@ -365,6 +379,7 @@ export const fetchDomains = async ({
       hasNextPage: json.data.pagination.hasNext,
     }
   } catch (e) {
+    if (throwOnError) throw e
     console.error(e)
     return {
       domains: [],

@@ -10,9 +10,10 @@ interface AnalyticsChartProps {
   data?: ChartDataPoint[]
   source: AnalyticsSource
   isLoading: boolean
+  hideTitle?: boolean
 }
 
-const AnalyticsChart: React.FC<AnalyticsChartProps> = ({ title, data, source, isLoading }) => {
+const AnalyticsChart: React.FC<AnalyticsChartProps> = ({ title, data, source, isLoading, hideTitle }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const tooltipRef = useRef<HTMLDivElement>(null)
@@ -194,13 +195,17 @@ const AnalyticsChart: React.FC<AnalyticsChartProps> = ({ title, data, source, is
       })
   }, [chartData, dimensions])
 
+  const chartTitle = !hideTitle && (
+    <div className='bg-secondary px-2 py-3 @[40rem]/app:px-4 @[80rem]/app:bg-transparent @[80rem]/app:pb-0'>
+      <h3 className='text-xl font-bold'>{title}</h3>
+    </div>
+  )
+
   if (isLoading) {
     return (
       <div className='border-tertiary flex flex-col overflow-hidden border-b last:border-r-0 @[80rem]/app:border-r-2 @[80rem]/app:border-b-0'>
-        <div className='bg-secondary px-2 py-3 @[40rem]/app:px-4 @[80rem]/app:bg-transparent @[80rem]/app:pb-0'>
-          <h3 className='text-xl font-bold'>{title}</h3>
-        </div>
-        <div className='flex h-[200px] items-center justify-center p-4'>
+        {chartTitle}
+        <div className='flex h-50 items-center justify-center p-4'>
           <LoadingCell width='100%' height='160px' />
         </div>
       </div>
@@ -210,9 +215,7 @@ const AnalyticsChart: React.FC<AnalyticsChartProps> = ({ title, data, source, is
   if (!data || data.length === 0) {
     return (
       <div className='border-tertiary flex flex-col overflow-hidden border-b last:border-r-0 @[80rem]/app:border-r-2 @[80rem]/app:border-b-0'>
-        <div className='bg-secondary px-2 py-3 @[40rem]/app:px-4 @[80rem]/app:bg-transparent @[80rem]/app:pb-0'>
-          <h3 className='text-xl font-bold'>{title}</h3>
-        </div>
+        {chartTitle}
         <div className='flex h-auto w-full items-center justify-center'>
           <p className='text-neutral'>No data available</p>
         </div>
@@ -222,9 +225,7 @@ const AnalyticsChart: React.FC<AnalyticsChartProps> = ({ title, data, source, is
 
   return (
     <div className='border-tertiary flex flex-col overflow-hidden border-b last:border-r-0 @[80rem]/app:border-r-2 @[80rem]/app:border-b-0'>
-      <div className='bg-secondary px-2 py-3 @[40rem]/app:px-4 @[80rem]/app:bg-transparent @[80rem]/app:pb-0'>
-        <h3 className='text-xl font-bold'>{title}</h3>
-      </div>
+      {chartTitle}
       <div ref={containerRef} className='relative px-0 py-3'>
         <div
           ref={tooltipRef}

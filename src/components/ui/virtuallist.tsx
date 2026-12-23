@@ -1,4 +1,4 @@
-import { useVirtualScroll } from '@/hooks/useVirtualScroll'
+import { useVirtualScroll, useViewportScroll } from '@/hooks/useVirtualScroll'
 import clsx from 'clsx'
 import React, { useCallback, forwardRef, ReactElement, ForwardedRef, useEffect, useState, useMemo, useRef } from 'react'
 
@@ -41,7 +41,7 @@ const VirtualListComponent: VirtualListComponentType = (props, ref) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [scrollState, setScrollState] = useState({ scrollY: 0, viewportHeight: 0 })
-  const { elementTop, relativeScrollTop } = useVirtualScroll(
+  const { elementTop, relativeScrollTop, scrollParent } = useVirtualScroll(
     containerRef,
     scrollState.scrollY,
     useLocalScrollTop,
@@ -57,7 +57,8 @@ const VirtualListComponent: VirtualListComponentType = (props, ref) => {
   // Total height of the list content
   const totalHeight = items.length * (rowHeight + gap)
 
-  // Listen to scroll events (window or container based on mode)
+  useViewportScroll(scrollParent, setScrollState, !containerScroll)
+
   useEffect(() => {
     if (containerScroll) {
       // Container scroll mode
@@ -78,25 +79,6 @@ const VirtualListComponent: VirtualListComponentType = (props, ref) => {
 
       return () => {
         scrollContainer.removeEventListener('scroll', handleScroll)
-      }
-    } else {
-      // Window scroll mode
-      const handleScroll = () => {
-        setScrollState({
-          scrollY: window.scrollY,
-          viewportHeight: window.innerHeight,
-        })
-      }
-
-      // Initial state
-      handleScroll()
-
-      window.addEventListener('scroll', handleScroll, { passive: true })
-      window.addEventListener('resize', handleScroll, { passive: true })
-
-      return () => {
-        window.removeEventListener('scroll', handleScroll)
-        window.removeEventListener('resize', handleScroll)
       }
     }
   }, [containerScroll])

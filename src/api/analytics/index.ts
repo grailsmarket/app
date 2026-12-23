@@ -6,6 +6,7 @@ import {
   AnalyticsOffersResponse,
   AnalyticsSalesResponse,
   ChartResponse,
+  SalesFloorData,
   AnalyticsRegistrationsResponse,
   AnalyticsRegistrationsChartResponse,
 } from '@/types/analytics'
@@ -138,6 +139,24 @@ export const fetchTopRegistrations = async ({
   }
 
   return response.json()
+}
+
+export async function fetchSalesFloor(
+  club: string,
+  period: '24h' | '7d' | '30d',
+  signal?: AbortSignal
+): Promise<SalesFloorData> {
+  const params = new URLSearchParams({ club, period: period === '24h' ? '1d' : period })
+  const response = await fetch(`${API_URL}/charts/sales-floor?${params}`, { signal })
+  if (!response.ok) throw new Error('Failed to fetch sales and floor prices')
+  const result = await response.json()
+  if (
+    result.data?.period !== params.get('period') ||
+    !Array.isArray(result.data?.sales) ||
+    !Array.isArray(result.data?.floor)
+  )
+    throw new Error('Missing chart data')
+  return result.data
 }
 
 interface FetchChartParams {

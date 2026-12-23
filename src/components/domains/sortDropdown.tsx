@@ -149,19 +149,20 @@ const SortDropdown: React.FC<SortDropdownProps> = ({ className }) => {
               None
             </button>
 
-            {sortTypes.map((type) => (
-              <button
-                key={type}
-                onClick={() => handleTypeSelect(type)}
-                className={cn(
-                  'hover:bg-tertiary text-md flex w-full items-center px-3 py-2 text-left font-medium transition-colors @[40rem]/app:text-lg',
-                  sortType === type && 'bg-secondary',
-                  type === 'ranking' && !hasOnlyOneCategory && 'pointer-events-none opacity-50'
-                )}
-              >
-                {sortLabels[type as keyof typeof sortLabels]}
-              </button>
-            ))}
+            {sortTypes
+              .filter((type) => type !== 'ranking' || hasOnlyOneCategory)
+              .map((type) => (
+                <button
+                  key={type}
+                  onClick={() => handleTypeSelect(type)}
+                  className={cn(
+                    'hover:bg-tertiary text-md flex w-full items-center px-3 py-2 text-left font-medium transition-colors @[40rem]/app:text-lg',
+                    sortType === type && 'bg-secondary'
+                  )}
+                >
+                  {sortLabels[type as keyof typeof sortLabels]}
+                </button>
+              ))}
           </div>
         )}
       </div>

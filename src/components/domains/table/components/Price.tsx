@@ -104,7 +104,7 @@ const Price: React.FC<PriceProps> = ({
               : 'Grace period'
           }
           align='left'
-          position='top'
+          position={index === 0 ? 'bottom' : 'top'}
         >
           <p className='text-md text-grace font-medium tabular-nums'>
             Grace {timeLeftString ? `(${timeLeftString.padStart(2, '0')})` : ''}

@@ -2,7 +2,8 @@
 
 import { activeChain } from '@/constants/web3/chain'
 import Image from 'next/image'
-import React, { useState } from 'react'
+import React, { useContext, useState } from 'react'
+import { EmbeddedScrollContext } from '@/hooks/useVirtualScroll'
 import LoadingCell from '@/components/ui/loadingCell'
 import { MarketplaceDomainType, RegistrationStatus } from '@/types/domains'
 import User from '@/components/ui/user'
@@ -94,9 +95,10 @@ const PrimaryDetails: React.FC<NameDetailsProps> = ({
   const { timeLeftString } = useExpiryCountdown(registrationDetails, countdownType)
   const { graceEndsAt } = getRegistrationDates(registrationDetails)
 
+  const embedded = !!useContext(EmbeddedScrollContext)
   const { data: isWrapped } = useQuery({
-    queryKey: ['isWrapped', name],
-    queryFn: () => checkIfWrapped(name),
+    queryKey: embedded ? ['dashboard', 'isWrapped', name] : ['isWrapped', name],
+    queryFn: () => checkIfWrapped(name, embedded ? `${config.grailsApiUrl}/subgraph` : undefined),
   })
 
   // v2 names are ERC1155 tokens on the ETHRegistry; v1 names live on the BaseRegistrar or NameWrapper

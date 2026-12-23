@@ -1,6 +1,6 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 
 const APP_CONTAINER_SELECTOR = '[data-app-container="true"]'
 
@@ -72,6 +72,11 @@ const subscribe = (listener: () => void) => {
   }
 }
 
+// Embedded views use the same breakpoints as the page, measured inside their own container.
+export const AppContainerWidthContext = createContext<number | null>(null)
+
 export const useAppContainerWidth = () => {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+  const localWidth = useContext(AppContainerWidthContext)
+  const appWidth = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+  return localWidth ?? appWidth
 }

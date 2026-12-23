@@ -20,7 +20,7 @@ const Cart = () => {
       type='button'
       onClick={handleOpenCart}
       aria-label='Open cart'
-      className='relative flex shrink-0 cursor-pointer items-center justify-center rounded-md'
+      className='relative flex shrink-0 cursor-pointer items-center justify-center rounded-md md:max-lg:hidden'
     >
       <Image src={cart} alt='cart' width={24} height={24} className='h-5 w-5 md:h-6 md:w-6' />
       {totalCartItems > 0 && (

@@ -1,4 +1,4 @@
-import { useVirtualScroll } from '@/hooks/useVirtualScroll'
+import { useVirtualScroll, useViewportScroll } from '@/hooks/useVirtualScroll'
 import clsx from 'clsx'
 import React, { useState, useCallback, forwardRef, ReactElement, ForwardedRef, useMemo, useEffect, useRef } from 'react'
 
@@ -46,7 +46,11 @@ const VirtualGridComponent: VirtualGridComponentType = (props, ref) => {
 
   const containerRef = useRef<HTMLDivElement>(null)
   const [scrollState, setScrollState] = useState({ scrollY: 0, viewportHeight: 0 })
-  const { elementTop, relativeScrollTop } = useVirtualScroll(containerRef, scrollState.scrollY, useLocalScrollTop)
+  const { elementTop, relativeScrollTop, scrollParent } = useVirtualScroll(
+    containerRef,
+    scrollState.scrollY,
+    useLocalScrollTop
+  )
   const onScrollNearBottomRef = useRef(onScrollNearBottom)
 
   // Keep onScrollNearBottom ref updated
@@ -78,26 +82,7 @@ const VirtualGridComponent: VirtualGridComponentType = (props, ref) => {
   const rowHeight = cardHeight + gap
   const totalHeight = totalRows * rowHeight
 
-  // Listen to window scroll
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrollState({
-        scrollY: window.scrollY,
-        viewportHeight: window.innerHeight,
-      })
-    }
-
-    // Initial state
-    handleScroll()
-
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    window.addEventListener('resize', handleScroll, { passive: true })
-
-    return () => {
-      window.removeEventListener('scroll', handleScroll)
-      window.removeEventListener('resize', handleScroll)
-    }
-  }, [])
+  useViewportScroll(scrollParent, setScrollState)
 
   // Check if we're near the bottom of the grid content
   useEffect(() => {

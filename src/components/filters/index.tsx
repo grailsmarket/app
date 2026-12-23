@@ -22,7 +22,7 @@ import { useResponsiveSize } from '@/hooks/useResponsiveSize'
 import { useFiltersChanged } from '@/hooks/filters/useFiltersChanged'
 import _ from 'lodash'
 
-const FilterPanel: React.FC = () => {
+const FilterPanel: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const filterRef = useRef<HTMLDivElement>(null)
   const isClient = useIsClient()
   const { width: responsiveWidth } = useResponsiveSize()
@@ -73,14 +73,19 @@ const FilterPanel: React.FC = () => {
         'bg-background border-tertiary z-30 flex flex-col overflow-hidden overscroll-contain transition-all duration-300',
         // Mobile styles
         isMobile &&
+          !embedded &&
           'fixed left-0 w-[calc(100%-var(--chat-sidebar-width,0))] max-w-full shadow-md @[48rem]/app:max-w-[292px] @[48rem]/app:min-w-[292px]',
-        isMobile && (isNavbarVisible ? 'top-[56px] h-[calc(100dvh-56px)]' : 'top-0 left-0 h-dvh'),
-        isMobile && 'md:top-[70px] md:h-[calc(100dvh-70px)]',
+        isMobile && !embedded && (isNavbarVisible ? 'top-[56px] h-[calc(100dvh-56px)]' : 'top-0 left-0 h-dvh'),
+        isMobile && !embedded && 'md:top-[70px] md:h-[calc(100dvh-70px)]',
         isMobile && (isOpen ? 'translate-x-0' : 'pointer-events-none -translate-x-full'),
         // Desktop styles
         !isMobile && 'sticky',
-        !isMobile && (isNavbarVisible ? 'top-[130px] h-[calc(100dvh-130px)]' : 'top-[58px] h-[calc(100dvh-58px)]'),
+        !isMobile &&
+          !embedded &&
+          (isNavbarVisible ? 'top-[130px] h-[calc(100dvh-130px)]' : 'top-[58px] h-[calc(100dvh-58px)]'),
         !isMobile && (isOpen ? 'w-[292px] min-w-[292px]' : 'w-0 min-w-0'),
+        embedded && 'sticky top-12 h-[calc(100cqh-48px)] @[48rem]/app:top-14 @[48rem]/app:h-[calc(100cqh-56px)]',
+        embedded && isMobile && (isOpen ? '-mr-[100%] w-full min-w-full shadow-md' : 'w-0 min-w-0'),
         isDisabled && 'pointer-events-none cursor-not-allowed opacity-50',
         isOpen && '@[48rem]/app:border-r-2'
       )}

@@ -1,6 +1,7 @@
 'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useContext, useEffect, useRef, useState } from 'react'
+import { EmbeddedScrollContext } from '@/hooks/useVirtualScroll'
 import LoadingCell from '@/components/ui/loadingCell'
 import CommentRow from '@/components/comments/commentRow'
 import CommentComposer from '@/components/comments/composer'
@@ -18,6 +19,7 @@ interface Props {
 }
 
 const CommentsPanel: React.FC<Props> = ({ name, nameDetails }) => {
+  const embedded = !!useContext(EmbeddedScrollContext)
   const { authStatus, userAddress } = useUserContext()
   const { comments, isLoading, isFetchingNextPage, fetchNextPage, hasNextPage } = useComments(name)
 
@@ -46,21 +48,21 @@ const CommentsPanel: React.FC<Props> = ({ name, nameDetails }) => {
 
   // Scroll the panel into view when arriving via a `#comments` hash (e.g. from the feed).
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (embedded || typeof window === 'undefined') return
     if (window.location.hash !== '#comments') return
     const el = panelRef.current
     if (!el) return
     requestAnimationFrame(() => {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     })
-  }, [])
+  }, [embedded])
 
   const lowerAddr = userAddress?.toLowerCase()
 
   return (
     <div
       ref={panelRef}
-      id='comments'
+      id={embedded ? undefined : 'comments'}
       className='@[40rem]/app:border-tertiary bg-secondary pt-lg flex w-full scroll-mt-20 flex-col gap-1 @[40rem]/app:rounded-lg @[40rem]/app:border-2 @[64rem]/app:gap-2'
     >
       <div className='px-lg @[80rem]/app:px-xl flex items-center justify-between'>

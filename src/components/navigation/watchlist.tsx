@@ -11,7 +11,7 @@ const Watchlist = () => {
   return (
     <Link
       href={`/profile/${userAddress}?tab=watchlist`}
-      className='flex shrink-0 cursor-pointer items-center justify-center rounded-md'
+      className='flex shrink-0 cursor-pointer items-center justify-center rounded-md md:max-lg:hidden'
       aria-label='Open watchlist'
     >
       <Image src={watchlist} alt='Watchlist' width={30} height={30} className='h-6 w-6 scale-120' />

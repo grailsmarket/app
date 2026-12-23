@@ -11,10 +11,11 @@ import Tooltip from '@/components/ui/tooltip'
 interface ExpirationProps {
   domain: MarketplaceDomainType
   columnCount: number
+  index: number
   registrationStatus: RegistrationStatus
 }
 
-const Expiration: React.FC<ExpirationProps> = ({ domain, columnCount, registrationStatus }) => {
+const Expiration: React.FC<ExpirationProps> = ({ domain, columnCount, registrationStatus, index }) => {
   const countdownType = registrationStatus === GRACE_PERIOD ? 'grace' : null
   const { timeLeftString } = useExpiryCountdown(domain, countdownType)
   const { graceEndsAt } = getRegistrationDates(domain)
@@ -28,8 +29,8 @@ const Expiration: React.FC<ExpirationProps> = ({ domain, columnCount, registrati
               ? `Ends ${formatExpiryDate(graceEndsAt, { includeTime: true, dateDivider: '/' })}`
               : 'Grace period'
           }
-          align='left'
-          position='top'
+          align='right'
+          position={index === 0 ? 'bottom' : 'top'}
         >
           <p className='text-md text-grace font-medium'>Grace {timeLeftString ? `(${timeLeftString})` : ''}</p>
         </Tooltip>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type RefObject } from 'react'
 import { useAppDispatch } from '@/state/hooks'
 import { setBulkSelectIsSelecting, setIsShiftPressed } from '@/state/reducers/modals/bulkSelectModal'
 
@@ -8,11 +8,12 @@ const isTypingInInput = (target: EventTarget | null) => {
   return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable
 }
 
-export const useShiftKeyListener = (canListen: boolean) => {
+export const useShiftKeyListener = (canListen: boolean, scope?: RefObject<HTMLElement | null> | null) => {
   const dispatch = useAppDispatch()
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (scope && (!(e.target instanceof Node) || !scope.current?.contains(e.target))) return
       if (e.key === 'Shift' && canListen && !isTypingInInput(e.target)) {
         dispatch(setBulkSelectIsSelecting(true))
         dispatch(setIsShiftPressed(true))
@@ -40,5 +41,5 @@ export const useShiftKeyListener = (canListen: boolean) => {
       window.removeEventListener('blur', handleBlur)
       dispatch(setIsShiftPressed(false))
     }
-  }, [dispatch, canListen])
+  }, [dispatch, canListen, scope])
 }

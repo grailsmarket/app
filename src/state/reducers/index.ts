@@ -19,6 +19,7 @@ import analyticsReducer from './analytics'
 import leaderboardReducer from './leaderboard'
 import chatReducer from './chat'
 import imageRefreshReducer from './imageRefresh'
+import dashboardReducer from './dashboard'
 import settingsReducer from './settings'
 
 const PERSISTED_KEYS: string[] = ['registration', 'view', 'profile']
@@ -117,6 +118,7 @@ const reducer = combineReducers({
   chat: chatReducer,
   imageRefresh: imageRefreshReducer,
   settings: settingsReducer,
+  dashboard: dashboardReducer,
 })
 
 const persistedReducer = persistReducer(persistConfig, reducer)

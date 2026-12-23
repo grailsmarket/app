@@ -7,6 +7,7 @@ const PAGE_SIZE = 20
 
 interface UseCommentFeedParams {
   owner?: string
+  author?: string
   clubs: string[]
   watchlist?: boolean
   userAddress?: string
@@ -16,6 +17,7 @@ interface UseCommentFeedParams {
 
 export const useCommentFeed = ({
   owner,
+  author,
   clubs,
   watchlist = false,
   userAddress,
@@ -23,10 +25,20 @@ export const useCommentFeed = ({
   enabled = true,
 }: UseCommentFeedParams) => {
   const query = useInfiniteQuery({
-    queryKey: ['comments', 'feed', owner ?? null, clubs, watchlist, userAddress ?? null, authStatus ?? null],
+    queryKey: [
+      'comments',
+      'feed',
+      owner ?? null,
+      clubs,
+      watchlist,
+      userAddress ?? null,
+      authStatus ?? null,
+      author ?? null,
+    ],
     queryFn: ({ pageParam }) =>
       getCommentFeed({
         owner,
+        author,
         clubs,
         watchlist,
         page: pageParam,

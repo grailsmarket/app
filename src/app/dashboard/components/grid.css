@@ -1,0 +1,105 @@
+/* Match the marketplace card height for both results and loading placeholders. */
+.dashboard-domain-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  grid-auto-rows: 368px;
+  gap: 8px;
+}
+
+/* Below two columns, the square image can grow to 340px instead of 210px.
+   Keep the same 158px for actions, details and the owner row. */
+@container app (width < 388px) {
+  .dashboard-domain-grid {
+    grid-auto-rows: calc(min(100cqw, 340px) + 158px);
+  }
+}
+
+.dashboard-grid .react-grid-item.react-grid-placeholder {
+  background: var(--primary);
+  border-radius: var(--radius-lg);
+  pointer-events: none;
+}
+
+/* Make the new row's full scroll range available as soon as it mounts. */
+.dashboard-grid.react-grid-layout {
+  transition: none;
+}
+
+.dashboard-grid .react-grid-item > .react-resizable-handle {
+  z-index: 1;
+  height: 24px;
+  width: 24px;
+  margin: -5px;
+  color: var(--neutral);
+  opacity: 0.45;
+  touch-action: none;
+}
+
+.dashboard-grid .react-grid-item > .react-resizable-handle::after {
+  border-color: currentColor;
+  width: 8px;
+  height: 8px;
+  right: 8px;
+  bottom: 8px;
+}
+
+/* Keep the move and remove controls clear of the two top corners. */
+.dashboard-grid .dashboard-drag-handle {
+  padding-inline: 19px;
+  padding-block: 4px;
+}
+
+/* Extend into the 12px gutter so the whole edge can be grabbed without
+   covering the header controls, list actions or adjacent resize handles. */
+.dashboard-grid .react-grid-item > :is(.react-resizable-handle-n, .react-resizable-handle-s) {
+  left: 19px;
+  width: calc(100% - 38px);
+  height: 10px;
+  margin: -5px 0;
+  transform: none;
+}
+
+.dashboard-grid .react-grid-item > :is(.react-resizable-handle-e, .react-resizable-handle-w) {
+  top: 19px;
+  width: 10px;
+  height: calc(100% - 38px);
+  margin: 0 -5px;
+  transform: none;
+}
+
+.dashboard-grid .react-grid-item > :is(.react-resizable-handle-n, .react-resizable-handle-s)::after,
+.dashboard-grid .react-grid-item > :is(.react-resizable-handle-e, .react-resizable-handle-w)::after {
+  inset: 0;
+  margin: auto;
+  width: min(100% - 8px, 32px);
+  height: min(100% - 8px, 32px);
+  border: 0;
+  border-radius: 2px;
+  background-color: currentColor;
+}
+
+.dashboard-grid .react-grid-item > .react-resizable-handle:hover,
+.dashboard-grid .react-grid-item.resizing > .react-resizable-handle {
+  color: var(--primary);
+  opacity: 1;
+}
+
+/* On phones, only the visible edge grips start a resize. Leave the rest
+   of the gutter available for swiping through stacked widgets. */
+@media (pointer: coarse), (max-width: 767px) {
+  .dashboard-grid .react-grid-item > :is(.react-resizable-handle-n, .react-resizable-handle-s) {
+    left: calc(50% - 20px);
+    width: 40px;
+  }
+
+  .dashboard-grid .react-grid-item > :is(.react-resizable-handle-e, .react-resizable-handle-w) {
+    top: calc(50% - 20px);
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-grid .react-grid-item {
+    transition: none;
+  }
+}

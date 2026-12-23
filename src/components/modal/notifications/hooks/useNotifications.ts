@@ -55,7 +55,7 @@ export const useNotifications = ({ isOpen }: UseNotificationsProps) => {
 
   // call mutation on open
   useEffect(() => {
-    markAllAsReadMutation.mutate()
+    if (isOpen) markAllAsReadMutation.mutate()
   }, [isOpen])
 
   return {

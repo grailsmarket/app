@@ -1,7 +1,8 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import PrimaryDetails from './primaryDetails'
+import { EmbeddedScrollContext } from '@/hooks/useVirtualScroll'
 import { useName } from '../hooks/useName'
 import Actions from './actions'
 import { getRegistrationStatus } from '@/utils/getRegistrationStatus'
@@ -33,6 +34,7 @@ const NAME_PAGE_TABS = ALL_NAME_PAGE_TABS.filter((tab) => tab.value !== 'valuati
 export type NamePageTab = (typeof NAME_PAGE_TABS)[number]['value']
 
 const NamePage: React.FC<Props> = ({ name }) => {
+  const scrollParent = useContext(EmbeddedScrollContext)
   const [selectedTab, setSelectedTab] = useState<NamePageTab>('market')
   const {
     nameDetails,
@@ -56,11 +58,12 @@ const NamePage: React.FC<Props> = ({ name }) => {
 
   useEffect(() => {
     setSelectedTab('market')
-    document.scrollingElement?.scrollTo({
+    const target = scrollParent ? scrollParent.current : document.scrollingElement
+    target?.scrollTo({
       top: 0,
       behavior: 'instant',
     })
-  }, [name])
+  }, [name, scrollParent])
 
   const isSubname = name.split('.').length > 2
   const apiStatus = nameDetails?.id ? (isSubname ? REGISTERED : getRegistrationStatus(nameDetails)) : UNKNOWN
@@ -86,7 +89,12 @@ const NamePage: React.FC<Props> = ({ name }) => {
   const selectedTabIndex = NAME_PAGE_TABS.findIndex((tab) => tab.value === selectedTab)
 
   return (
-    <div className='dark mx-auto flex min-h-[calc(100dvh-52px)] max-w-7xl flex-col items-center gap-3 pt-3 md:min-h-[calc(100dvh-70px)]'>
+    <div
+      className={cn(
+        'dark mx-auto flex max-w-7xl flex-col items-center gap-3 pt-3',
+        scrollParent ? 'min-h-full' : 'min-h-[calc(100dvh-52px)] md:min-h-[calc(100dvh-70px)]'
+      )}
+    >
       <div className='px-md flex w-full flex-row justify-between'>
         <Actions nameDetails={nameDetails} />
       </div>

@@ -11,7 +11,7 @@ export type CheckIfWrappedResponse = {
   }
 }
 
-export const checkIfWrapped = async (domain: string) => {
+export const checkIfWrapped = async (domain: string, subgraphUrl = 'https://ensnode.on.hotbox.wtf/subgraph') => {
   const query = `
     query GetRegistrations {
   domains(where: {name: "${domain}"}) {
@@ -22,7 +22,7 @@ export const checkIfWrapped = async (domain: string) => {
   }
 }
   `
-  const response = await fetch(`https://ensnode.on.hotbox.wtf/subgraph`, {
+  const response = await fetch(subgraphUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

@@ -1,6 +1,8 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { EmbeddedScrollContext } from '@/hooks/useVirtualScroll'
 import { Address, isAddress } from 'viem'
 import {
   fetchProfileDetails,
@@ -42,7 +44,8 @@ const Profile: React.FC<Props> = ({ user, list }) => {
   const [defaultTab, setDefaultTab] = useState<ProfileTabType>('following')
   const [resolvedOwner, setResolvedOwner] = useState<{ user: string; address: Address }>()
 
-  const { windowWidth } = useResponsiveSize()
+  const { width, windowWidth } = useResponsiveSize()
+  const embedded = !!useContext(EmbeddedScrollContext)
   const router = useRouter()
   const isClient = useIsClient()
   const dispatch = useAppDispatch()
@@ -88,18 +91,20 @@ const Profile: React.FC<Props> = ({ user, list }) => {
     enabled: !!userProfile?.ens?.name,
   })
 
+  const followers = isFollowersAndFollowingOpen && (
+    <div
+      onClick={() => setIsFollowersAndFollowingOpen(false)}
+      className='fixed top-0 left-0 z-50 flex h-dvh w-full items-end justify-center overflow-y-auto bg-black/50 backdrop-blur-sm md:items-start'
+    >
+      <div className='max-h-[90vh] w-full max-w-2xl overflow-y-auto md:max-h-none md:overflow-y-visible md:py-12'>
+        <FollowersAndFollowing connectedAddress={userAddress} user={user} defaultTab={defaultTab} />
+      </div>
+    </div>
+  )
+
   return (
     <div>
-      {isFollowersAndFollowingOpen && (
-        <div
-          onClick={() => setIsFollowersAndFollowingOpen(false)}
-          className='fixed top-0 left-0 z-50 flex h-dvh w-full items-end justify-center overflow-y-auto bg-black/50 backdrop-blur-sm md:items-start'
-        >
-          <div className='max-h-[90vh] w-full max-w-2xl overflow-y-auto md:max-h-none md:overflow-y-visible md:py-12'>
-            <FollowersAndFollowing connectedAddress={userAddress} user={user} defaultTab={defaultTab} />
-          </div>
-        </div>
-      )}
+      {embedded && followers ? createPortal(followers, document.body) : followers}
       <div className='dark relative z-0 w-full'>
         <div
           className='border-tertiary relative z-20 flex w-full flex-col border-b-2 @[64rem]/app:flex-row'
@@ -111,7 +116,7 @@ const Profile: React.FC<Props> = ({ user, list }) => {
               <FullWidthProfile
                 connectedAddress={userAddress}
                 addressOrName={user}
-                showPoaps={windowWidth ? windowWidth > 1280 : false}
+                showPoaps={(embedded ? width : windowWidth) > 1280}
                 showFollowButton={true}
                 showFollowerState={true}
                 style={{ paddingLeft: '10px' }}
@@ -157,7 +162,7 @@ const Profile: React.FC<Props> = ({ user, list }) => {
             </>
           )}
         </div>
-        {isMyProfile && userAddress && <MigrationReward owner={userAddress} />}
+        {!embedded && isMyProfile && userAddress && <MigrationReward owner={userAddress} />}
         <div className='w-full'>
           <PersistGate loading={null} persistor={persistor}>
             <MainPanel user={user} list={list} resolvedOwner={profileOwner} />

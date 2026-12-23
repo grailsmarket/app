@@ -195,9 +195,11 @@ const AnalyticsChart: React.FC<AnalyticsChartProps> = ({ title, data, source, is
       })
   }, [chartData, dimensions])
 
-  const chartTitle = showTitle && (<div className='bg-secondary px-2 py-3 @[40rem]/app:px-4 @[80rem]/app:bg-transparent @[80rem]/app:pb-0'>
-    <h3 className='text-xl font-bold'>{title}</h3>
-  </div>)
+  const chartTitle = showTitle && (
+    <div className='bg-secondary px-2 py-3 @[40rem]/app:px-4 @[80rem]/app:bg-transparent @[80rem]/app:pb-0'>
+      <h3 className='text-xl font-bold'>{title}</h3>
+    </div>
+  )
 
   if (isLoading) {
     return (

@@ -2,9 +2,9 @@ import type { Address, Hex, PublicClient, TransactionReceipt, WalletClient } fro
 import { REGISTRY_V2_ABI } from '@/constants/web3/abi/RegistryV2'
 import { activeChain } from '@/constants/web3/chain'
 import { config } from '@/lib/config'
-import { readRoleHistory, readRoleSnapshot } from '@/utils/records/v2Roles'
 import { waitForTransaction } from '@/utils/web3/safeTransaction'
 import { checkEnsV2Transferable } from './ensv2'
+import { readListingRoleHistory } from './listingRoleHistory'
 
 export type ListingRoleRemoval = {
   name: string
@@ -32,6 +32,7 @@ export const readListingRoleRemovals = async (
 ): Promise<ListingRoleRemoval[]> => {
   if (!names.length) return []
 
+  signal?.throwIfAborted()
   const blockNumber = await client.getBlockNumber({ cacheTime: 0 })
   const checks = await checkEnsV2Transferable(client, names, owner, blockNumber)
   const unavailable = checks.find((check) => !check.ok && check.reason !== 'blocking_roles')
@@ -51,16 +52,7 @@ export const readListingRoleRemovals = async (
         args: [checks[index].tokenId],
         blockNumber,
       })
-      const snapshot = await readRoleSnapshot(client, registry.address, resource, 'name', owner, blockNumber)
-      const assignments = await readRoleHistory(client, snapshot, signal)
-
-      // History contains direct grants. roles() can also include operator permissions, which must not be revoked.
-      const blocking = assignments.filter(
-        (assignment) =>
-          assignment.resource === resource &&
-          assignment.account.toLowerCase() !== owner.toLowerCase() &&
-          assignment.bitmap !== BigInt(0)
-      )
+      const blocking = await readListingRoleHistory(client, registry.address, resource, owner, blockNumber, signal)
       if (!blocking.length) throw new Error(`Could not identify the blocking roles on ${name.name}. Check again.`)
 
       return blocking.map(({ account, bitmap }) => ({ ...name, resource, account, bitmap }))

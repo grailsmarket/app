@@ -266,21 +266,37 @@ export const roleAssignmentsFromLogs = (logs: Log[], kind: RoleKind, resource: b
     .map((item) => ({ ...item, argument: argumentsByResource.get(item.resource.toString()) }))
 }
 
-export const readRoleHistory = async (
-  client: PublicClient,
-  snapshot: RoleSnapshot,
+export const withRoleDiscoveryTimeout = async <T>(
+  discover: (signal: AbortSignal) => Promise<T>,
   signal?: AbortSignal,
   timeoutMs = 45_000
-): Promise<RoleAssignment[]> => {
+): Promise<T> => {
   const controller = new AbortController()
   const abort = () => controller.abort(signal?.reason)
   signal?.addEventListener('abort', abort, { once: true })
   const timer = setTimeout(() => controller.abort(new Error('Role-holder discovery timed out.')), timeoutMs)
   try {
     signal?.throwIfAborted()
-    const discover = async () => {
+    const aborted = new Promise<never>((_, reject) =>
+      controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true })
+    )
+    return await Promise.race([discover(controller.signal), aborted])
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
+  }
+}
+
+export const readRoleHistory = async (
+  client: PublicClient,
+  snapshot: RoleSnapshot,
+  signal?: AbortSignal,
+  timeoutMs = 45_000
+): Promise<RoleAssignment[]> =>
+  withRoleDiscoveryTimeout(
+    async (deadline) => {
       const { contract, blockNumber, resource, kind } = snapshot
-      const start = await findDeploymentBlock(client, contract, blockNumber, controller.signal)
+      const start = await findDeploymentBlock(client, contract, blockNumber, deadline)
       const logs: Log[] = []
       const roleEvent = getAbiItem({ abi: PERMISSIONED_RESOLVER_ABI, name: 'EACRolesChanged' })
       const argumentEvent = getAbiItem({ abi: PERMISSIONED_RESOLVER_ABI, name: 'ResourceArgument' })
@@ -296,19 +312,12 @@ export const readRoleHistory = async (
             })
           : client.getLogs({ address: contract, events: [roleEvent, argumentEvent], fromBlock, toBlock })
       for (let from = start; from <= blockNumber; from += BigInt(4_000)) {
-        controller.signal.throwIfAborted()
+        deadline.throwIfAborted()
         const ranges: Promise<Log[]>[] = []
         for (let offset = BigInt(0); offset < BigInt(4_000) && from + offset <= blockNumber; offset += BigInt(1_000)) {
           const end = from + offset + BigInt(999)
           ranges.push(
-            readLogs(
-              client,
-              contract,
-              from + offset,
-              end > blockNumber ? blockNumber : end,
-              controller.signal,
-              fetchLogs
-            )
+            readLogs(client, contract, from + offset, end > blockNumber ? blockNumber : end, deadline, fetchLogs)
           )
         }
         logs.push(...(await Promise.all(ranges)).flat())
@@ -317,7 +326,7 @@ export const readRoleHistory = async (
       const resources = new Set([BigInt(0), resource, ...assignments.map((item) => item.resource)])
       // Counts catch truncated histories. Operator access must never be counted as a direct grant.
       for (const scope of resources) {
-        controller.signal.throwIfAborted()
+        deadline.throwIfAborted()
         const expected = await client.readContract({
           address: contract,
           abi: REGISTRY_V2_ABI,
@@ -331,16 +340,10 @@ export const readRoleHistory = async (
         if (actual !== expected) throw new Error('The RPC returned incomplete role history.')
       }
       return assignments
-    }
-    const aborted = new Promise<never>((_, reject) =>
-      controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true })
-    )
-    return await Promise.race([discover(), aborted])
-  } finally {
-    clearTimeout(timer)
-    signal?.removeEventListener('abort', abort)
-  }
-}
+    },
+    signal,
+    timeoutMs
+  )
 
 export const roleScopeLabel = (assignment: RoleAssignment, role: RoleDefinition, kind: RoleKind) => {
   if (assignment.resource === BigInt(0))
